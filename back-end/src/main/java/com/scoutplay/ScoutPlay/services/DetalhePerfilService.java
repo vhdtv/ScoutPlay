@@ -20,7 +20,8 @@ public class DetalhePerfilService {
     public DetalhePerfil adicionarInformacao(Map<String, Object> data, Usuario usuario) {
         DetalhePerfil dado = this.detalhePerfilRepository.getByUsuario(usuario);
         if(dado == null) {
-            dado = new DetalhePerfil(data, usuario);
+            // cópia mutável: o mapa recebido pode ser imutável (Map.of) ou reaproveitado por quem chamou
+            dado = new DetalhePerfil(new HashMap<>(data), usuario);
             return this.detalhePerfilRepository.save(dado);
         };
         Map<String, Object> informacoesExistentes = dado.getData();

@@ -24,8 +24,9 @@ import com.scoutplay.ScoutPlay.api.dto.AvaliacaoOutputDTO;
 import com.scoutplay.ScoutPlay.api.dto.ConviteResponsavelDTO;
 import com.scoutplay.ScoutPlay.api.dto.DetalhePerfilOutputDTO;
 import com.scoutplay.ScoutPlay.api.dto.ProfileDetailInputDTO;
+import com.scoutplay.ScoutPlay.api.dto.PerfilConfigInputDTO;
 import com.scoutplay.ScoutPlay.api.dto.ProfileDetailRemoveInputDTO;
-import com.scoutplay.ScoutPlay.api.dto.UserProfileFieldsDTO;
+import com.scoutplay.ScoutPlay.api.dto.UserInfoInputDTO;
 import com.scoutplay.ScoutPlay.api.dto.UserProfileSummary;
 import com.scoutplay.ScoutPlay.api.dto.UserSummaryDTO;
 import com.scoutplay.ScoutPlay.api.response.ApiResponse;
@@ -54,26 +55,14 @@ public class UserController {
     public ResponseEntity<ApiResponse<DetalhePerfilOutputDTO>> registrarNovoDetalhePerfil(@Valid @RequestBody ProfileDetailInputDTO body) {
         UUID aliasId = SecurityUtils.usuarioLogadoId();
         DetalhePerfil registro = this.usuarioService.adicionarInformacao(body.getChave(), body.getValor(), this.usuarioService.buscarPor(aliasId));
-        return ResponseEntity.ok(ApiResponse.success(
-            DetalhePerfilOutputDTO.builder()
-                .data(CamposPerfil.projetar(registro.getData(), true))
-                .id(registro.getAliasId())
-                .userId(registro.getUsuario().getAliasId())
-                .build()
-        ));
+        return ResponseEntity.ok(ApiResponse.success(toDetalhePerfilDTO(registro)));
     }
 
     @DeleteMapping("/profile-detail")
     public ResponseEntity<ApiResponse<DetalhePerfilOutputDTO>> deletarDetalhePerfil(@Valid @RequestBody ProfileDetailRemoveInputDTO body) {
         UUID aliasId = SecurityUtils.usuarioLogadoId();
         DetalhePerfil registro = this.usuarioService.removerInformacao(body.getChave(), this.usuarioService.buscarPor(aliasId));
-        return ResponseEntity.ok(ApiResponse.success(
-            DetalhePerfilOutputDTO.builder()
-                .data(CamposPerfil.projetar(registro.getData(), true))
-                .id(registro.getAliasId())
-                .userId(registro.getUsuario().getAliasId())
-                .build()
-        ));
+        return ResponseEntity.ok(ApiResponse.success(toDetalhePerfilDTO(registro)));
     }
     
     @GetMapping("/user")
@@ -125,20 +114,30 @@ public class UserController {
             .build()));
     }
 
+    /** Grava vários campos de detalhe do perfil; cria o registro se o usuário ainda não tiver. */
     @PatchMapping("/user")
-    public ResponseEntity<ApiResponse<DetalhePerfil>> atualizarParcialmente(@Valid @RequestBody UserProfileFieldsDTO body) {
+    public ResponseEntity<ApiResponse<DetalhePerfilOutputDTO>> atualizarParcialmente(@Valid @RequestBody PerfilConfigInputDTO body) {
         UUID aliasId = SecurityUtils.usuarioLogadoId();
-        DetalhePerfil registro = this.usuarioService.atualizarConfiguracoesPerfilParcialmente(body.getConfig().get(), this.usuarioService.buscarPor(aliasId));
-        return ResponseEntity.ok(ApiResponse.success(registro));
+        DetalhePerfil registro = this.usuarioService.atualizarConfiguracoesPerfilParcialmente(body.getConfig(), this.usuarioService.buscarPor(aliasId));
+        return ResponseEntity.ok(ApiResponse.success(toDetalhePerfilDTO(registro)));
     }
 
+    /** Nome, sobrenome e username. A foto só muda por {@code POST /api/user/avatar}. */
     @PatchMapping("/user/info")
-    public ResponseEntity<ApiResponse<com.scoutplay.ScoutPlay.api.dto.UserProfileSummary>> atualizarInfoPerfil(
-            @RequestBody UserProfileFieldsDTO body) {
+    public ResponseEntity<ApiResponse<UserProfileSummary>> atualizarInfoPerfil(
+            @Valid @RequestBody UserInfoInputDTO body) {
         UUID aliasId = SecurityUtils.usuarioLogadoId();
-        com.scoutplay.ScoutPlay.api.dto.UserProfileSummary resultado =
-            usuarioService.atualizarPerfilParcialmente(body, usuarioService.buscarPor(aliasId));
+        UserProfileSummary resultado = usuarioService.atualizarPerfilParcialmente(body, usuarioService.buscarPor(aliasId));
         return ResponseEntity.ok(ApiResponse.success(resultado));
+    }
+
+    /** Saída de detalhes de perfil para o próprio dono: só campos públicos e privados, sem chaves de sistema. */
+    private DetalhePerfilOutputDTO toDetalhePerfilDTO(DetalhePerfil registro) {
+        return DetalhePerfilOutputDTO.builder()
+            .data(CamposPerfil.projetar(registro.getData(), true))
+            .id(registro.getAliasId())
+            .userId(registro.getUsuario().getAliasId())
+            .build();
     }
 
     // ── Avaliações ────────────────────────────────────────────────────────────

@@ -265,4 +265,30 @@ class UsuarioServiceTest {
         assertEquals("30100000", dono.get("cep"));
         assertFalse(dono.containsKey("RESPONSAVEL"));
     }
+
+    // ===== PATCH de perfil (T8) =====
+
+    @Test
+    @DisplayName("PATCH de perfil delega ao DetalhePerfilService, que cria o registro se faltar")
+    void atualizarConfiguracoesDelegaCriacaoDeDetalhes() {
+        java.util.Map<String, Object> config = java.util.Map.of("posicao", "Volante", "altura", 180);
+        DetalhePerfil criado = new DetalhePerfil(new java.util.HashMap<>(config), atletaMock);
+        when(detalhePerfilService.adicionarInformacao(config, atletaMock)).thenReturn(criado);
+
+        DetalhePerfil resultado = usuarioService.atualizarConfiguracoesPerfilParcialmente(config, atletaMock);
+
+        assertEquals("Volante", resultado.getData().get("posicao"));
+        verify(detalhePerfilRepository, never()).getByUsuario(any());
+    }
+
+    @Test
+    @DisplayName("Valores de perfil precisam ser texto/número/booleano e respeitar o tamanho máximo")
+    void valoresDePerfilSaoValidados() {
+        assertThrows(IllegalArgumentException.class,
+            () -> usuarioService.atualizarConfiguracoesPerfilParcialmente(
+                java.util.Map.of("bio", java.util.List.of("a", "b")), atletaMock));
+        assertThrows(IllegalArgumentException.class,
+            () -> usuarioService.adicionarInformacao("bio", "x".repeat(CamposPerfil.TAMANHO_MAXIMO_VALOR + 1), atletaMock));
+        verifyNoInteractions(detalhePerfilService);
+    }
 }

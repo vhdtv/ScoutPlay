@@ -18,7 +18,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
 import com.scoutplay.ScoutPlay.api.dto.AtletaCardDTO;
-import com.scoutplay.ScoutPlay.api.dto.UserProfileFieldsDTO;
+import com.scoutplay.ScoutPlay.api.dto.UserInfoInputDTO;
 import com.scoutplay.ScoutPlay.api.dto.UserProfileSummary;
 import com.scoutplay.ScoutPlay.exceptions.ConflictException;
 import com.scoutplay.ScoutPlay.exceptions.ResourceNotFoundException;
@@ -221,24 +221,23 @@ public class UsuarioService {
     @Transactional
     public DetalhePerfil atualizarConfiguracoesPerfilParcialmente(Map<String, Object> config, Usuario usuario) {
         CamposPerfil.validarEditaveis(config);
-        DetalhePerfil informacoesNoBanco = detalhePerfilRepository.getByUsuario(usuario);
-        informacoesNoBanco.getData().putAll(config);
-        return informacoesNoBanco;
+        // Cria o registro de detalhes quando o usuário ainda não tem nenhum (antes dava NPE).
+        return detalhePerfilService.adicionarInformacao(config, usuario);
     }   
 
     @Transactional
-    public UserProfileSummary atualizarPerfilParcialmente(UserProfileFieldsDTO novaInformacao, Usuario usuario) {
-        if (novaInformacao.getNome() != null && novaInformacao.getNome().isPresent())
-            usuario.setNome(novaInformacao.getNome().get());
-        if (novaInformacao.getSobrenome() != null && novaInformacao.getSobrenome().isPresent())
-            usuario.setSobrenome(novaInformacao.getSobrenome().get());
-        if (novaInformacao.getUsername() != null && novaInformacao.getUsername().isPresent()) {
-            String novoUsername = novaInformacao.getUsername().get().trim().toLowerCase().replaceAll("\\s+", "_");
+    public UserProfileSummary atualizarPerfilParcialmente(UserInfoInputDTO novaInformacao, Usuario usuario) {
+        if (novaInformacao.getNome() != null)
+            usuario.setNome(novaInformacao.getNome().trim());
+        if (novaInformacao.getSobrenome() != null)
+            usuario.setSobrenome(novaInformacao.getSobrenome().trim());
+        if (novaInformacao.getUsername() != null) {
+            String novoUsername = novaInformacao.getUsername().trim().toLowerCase().replaceAll("\\s+", "_");
             Usuario existente = usuarioRepository.findByUsernameIgnoreCase(novoUsername);
             if (existente != null && !existente.getAliasId().equals(usuario.getAliasId())) {
                 throw new ConflictException("Este nome de usuário já está em uso.");
             }
-            if (!novoUsername.isEmpty()) usuario.setUsername(novoUsername);
+            usuario.setUsername(novoUsername);
         }
         Set<XUsuarioTipoConta> poderesQueContaPossui = this.xUsuarioTipoContaRepository.getByUsuario(usuario);
         String[] poderesConta = poderesQueContaPossui.stream().map(poder -> resolverTipo(poder)).distinct().toArray(String[]::new);
@@ -261,6 +260,7 @@ public class UsuarioService {
     @Transactional
     public DetalhePerfil adicionarInformacao(String chave, Object dado, Usuario usuario) {
         CamposPerfil.validarEditavel(chave);
+        CamposPerfil.validarValor(chave, dado);
         return detalhePerfilService.adicionarInformacao(chave, dado, usuario);
     }
 

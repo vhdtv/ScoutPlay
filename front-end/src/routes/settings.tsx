@@ -64,6 +64,7 @@ function RouteComponent() {
 	const [usuario, setUsuario] = useState(perfil as UserProfileDTO);
 	const [section, setSection] = useState<Section>("perfil");
 	const [saved, setSaved] = useState(false);
+	const [erroPerfil, setErroPerfil] = useState<string | null>(null);
 	const [uploadingAvatar, setUploadingAvatar] = useState(false);
 	const avatarInputRef = useRef<HTMLInputElement>(null);
 	const isAtleta = (usuario?.tipoConta ?? []).some(
@@ -108,6 +109,7 @@ function RouteComponent() {
 		const nome = form.get("nome")?.toString();
 		const sobrenome = form.get("sobrenome")?.toString();
 		const username = form.get("username")?.toString();
+		setErroPerfil(null);
 		try {
 			await api.atualizarInfoPerfil({ nome, sobrenome, username });
 			setUsuario((u) => ({
@@ -117,8 +119,10 @@ function RouteComponent() {
 				username: username ?? u.username,
 			}));
 			showSaved();
-		} catch {
-			// silently fail — user stays on page
+		} catch (e) {
+			setErroPerfil(
+				e instanceof Error ? e.message : "Não foi possível salvar o perfil",
+			);
 		}
 	};
 
@@ -175,6 +179,14 @@ function RouteComponent() {
 					{saved && (
 						<div className="mb-5 px-4 py-2.5 bg-green-50 border border-green-200 text-green-700 text-sm rounded-lg">
 							Alterações salvas com sucesso!
+						</div>
+					)}
+					{erroPerfil && (
+						<div
+							role="alert"
+							className="mb-5 px-4 py-2.5 bg-red-50 border border-red-200 text-red-700 text-sm rounded-lg"
+						>
+							{erroPerfil}
 						</div>
 					)}
 

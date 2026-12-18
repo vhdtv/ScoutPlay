@@ -427,6 +427,72 @@ class ScoutPlayFunctionalTest {
             .andExpect(jsonPath("$.data.detalhesPerfil.cep").value("30100000"));
     }
 
+    @Test
+    void patchDePerfilCriaDetalhesQuandoAusentesERecusaFotoForaDoUpload() throws Exception {
+        String suffix = UUID.randomUUID().toString().substring(0, 8);
+        // adulto recém-cadastrado ainda não tem registro de DetalhePerfil (antes: NPE → 500)
+        MvcResult cadastro = cadastrar(
+            "patch." + suffix + "@scoutplay.test", "ATLETA", "2000-12-12", "953" + digits(suffix));
+        Cookie cookieAcesso = cadastro.getResponse().getCookie("access_token");
+        String username = username(cadastro);
+
+        mvc.perform(patch("/api/user").cookie(cookieAcesso)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"config\":{\"posicao\":\"Volante\",\"cep\":\"30100000\"}}"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.success").value(true))
+            .andExpect(jsonPath("$.data.data.posicao").value("Volante"))
+            .andExpect(jsonPath("$.data.data.cep").value("30100000"))
+            .andExpect(jsonPath("$.data.data.possuiResponsavel").value(false))
+            .andExpect(jsonPath("$.data.usuario").doesNotExist());
+
+        mvc.perform(get("/api/user").param("user", username))
+            .andExpect(jsonPath("$.data.detalhesPerfil.posicao").value("Volante"));
+
+        // corpo sem config, valor não escalar e texto longo demais → 400
+        mvc.perform(patch("/api/user").cookie(cookieAcesso)
+                .contentType(MediaType.APPLICATION_JSON).content("{}"))
+            .andExpect(status().isBadRequest());
+        mvc.perform(patch("/api/user").cookie(cookieAcesso)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"config\":{\"bio\":{\"a\":1}}}"))
+            .andExpect(status().isBadRequest());
+        mvc.perform(patch("/api/user").cookie(cookieAcesso)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"config\":{\"bio\":\"" + "x".repeat(501) + "\"}}"))
+            .andExpect(status().isBadRequest());
+
+        mvc.perform(patch("/api/user/info").cookie(cookieAcesso)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(json("nome", "Novo", "fotoPerfil", "https://externo.example/foto.png")))
+            .andExpect(status().isBadRequest())
+            .andExpect(jsonPath("$.success").value(false))
+            .andExpect(jsonPath("$.data.fotoPerfil").exists());
+
+        mvc.perform(get("/api/user").param("user", username))
+            .andExpect(jsonPath("$.data.nome").value("Teste"));
+
+        mvc.perform(patch("/api/user/info").cookie(cookieAcesso)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(json("nome", "  ")))
+            .andExpect(status().isBadRequest());
+
+        mvc.perform(patch("/api/user/info").cookie(cookieAcesso)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(json("nome", "Novo")))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.data.nome").value("Novo"))
+            .andExpect(jsonPath("$.data.sobrenome").value("Funcional"));
+
+        // usuário sem sobrenome: o front envia "" e o salvamento não pode falhar
+        mvc.perform(patch("/api/user/info").cookie(cookieAcesso)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(json("nome", "Novo", "sobrenome", "", "username", username)))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.data.sobrenome").value(""))
+            .andExpect(jsonPath("$.data.username").value(username));
+    }
+
     private MvcResult cadastrar(String email, String tipo, String nascimento, String cpfPrefix) throws Exception {
         String cpf = (cpfPrefix + "00000000000").substring(0, 11);
         return mvc.perform(post("/api/signup")

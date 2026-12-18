@@ -160,7 +160,14 @@ export default class {
 		});
 		if (!request.ok) {
 			const json = await request.json().catch(() => ({}));
-			throw new Error(json.message ?? "Erro ao salvar perfil");
+			// erro de validação traz a mensagem de cada campo em data
+			const mensagensCampos =
+				json.errorCode === "VALIDATION_ERROR" && json.data
+					? Object.values(json.data as Record<string, string>).join(" ")
+					: "";
+			throw new Error(
+				mensagensCampos || json.message || "Erro ao salvar perfil",
+			);
 		}
 		const { data } = await request.json();
 		return data as UserSummaryDTO;
@@ -205,8 +212,8 @@ export default class {
 				},
 				body: JSON.stringify({ config }),
 			});
-			const { data } = await request.json();
-			return true;
+			const json = await request.json().catch(() => ({}));
+			return request.ok && json.success !== false;
 		} catch (_e) {
 			return false;
 		}
