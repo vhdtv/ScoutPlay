@@ -205,10 +205,8 @@ public class UsuarioService {
         try {
             DetalhePerfil dp = detalhePerfilRepository.getByUsuario(usuario);
             if (dp != null && dp.getData() != null) {
-                detalhesPerfil = new HashMap<>(dp.getData());
-                boolean possuiResponsavel = detalhesPerfil.get("RESPONSAVEL") != null;
-                detalhesPerfil.remove("RESPONSAVEL");
-                detalhesPerfil.put("possuiResponsavel", possuiResponsavel);
+                boolean donoDoPerfil = solicitante != null && solicitante.getAliasId().equals(usuario.getAliasId());
+                detalhesPerfil = CamposPerfil.projetar(dp.getData(), donoDoPerfil);
             }
         } catch (Exception ignored) {}
 
@@ -269,6 +267,7 @@ public class UsuarioService {
 
     @Transactional
     public DetalhePerfil atualizarConfiguracoesPerfilParcialmente(Map<String, Object> config, Usuario usuario) {
+        CamposPerfil.validarEditaveis(config);
         DetalhePerfil informacoesNoBanco = detalhePerfilRepository.getByUsuario(usuario);
         informacoesNoBanco.getData().putAll(config);
         return informacoesNoBanco;
@@ -305,13 +304,17 @@ public class UsuarioService {
         return detalhePerfilService.adicionarInformacao(info, usuario);
     }
 
+    /** Gravação pedida pelo usuário: só aceita chaves de {@link CamposPerfil#EDITAVEIS}. */
     @Transactional
     public DetalhePerfil adicionarInformacao(String chave, Object dado, Usuario usuario) {
+        CamposPerfil.validarEditavel(chave);
         return detalhePerfilService.adicionarInformacao(chave, dado, usuario);
     }
 
+    /** Remoção pedida pelo usuário: só aceita chaves de {@link CamposPerfil#EDITAVEIS}. */
     @Transactional
     public DetalhePerfil removerInformacao(String chave, Usuario usuario) {
+        CamposPerfil.validarEditavel(chave);
         return detalhePerfilService.removerInformacao(chave, usuario);
     }
 

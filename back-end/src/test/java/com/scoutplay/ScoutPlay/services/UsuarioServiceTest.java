@@ -209,12 +209,12 @@ class UsuarioServiceTest {
     @DisplayName("Deve delegar adição de informação ao DetalhePerfilService")
     void deveDelegarAdicaoDeInformacao() {
         DetalhePerfil detalhe = new DetalhePerfil();
-        when(detalhePerfilService.adicionarInformacao("POSICAO", "Atacante", atletaMock)).thenReturn(detalhe);
+        when(detalhePerfilService.adicionarInformacao("posicao", "Atacante", atletaMock)).thenReturn(detalhe);
 
-        DetalhePerfil resultado = usuarioService.adicionarInformacao("POSICAO", "Atacante", atletaMock);
+        DetalhePerfil resultado = usuarioService.adicionarInformacao("posicao", "Atacante", atletaMock);
 
         assertNotNull(resultado);
-        verify(detalhePerfilService).adicionarInformacao("POSICAO", "Atacante", atletaMock);
+        verify(detalhePerfilService).adicionarInformacao("posicao", "Atacante", atletaMock);
     }
 
     // ===== removerInformacao =====
@@ -223,11 +223,46 @@ class UsuarioServiceTest {
     @DisplayName("Deve delegar remoção de informação ao DetalhePerfilService")
     void deveDelegarRemocaoDeInformacao() {
         DetalhePerfil detalhe = new DetalhePerfil();
-        when(detalhePerfilService.removerInformacao("POSICAO", atletaMock)).thenReturn(detalhe);
+        when(detalhePerfilService.removerInformacao("posicao", atletaMock)).thenReturn(detalhe);
 
-        DetalhePerfil resultado = usuarioService.removerInformacao("POSICAO", atletaMock);
+        DetalhePerfil resultado = usuarioService.removerInformacao("posicao", atletaMock);
 
         assertNotNull(resultado);
-        verify(detalhePerfilService).removerInformacao("POSICAO", atletaMock);
+        verify(detalhePerfilService).removerInformacao("posicao", atletaMock);
+    }
+
+    // ===== lista fechada de campos (T5) =====
+
+    @Test
+    @DisplayName("Não deve aceitar chave de sistema RESPONSAVEL vinda do usuário")
+    void naoDeveAceitarChaveDeSistema() {
+        assertThrows(IllegalArgumentException.class,
+            () -> usuarioService.adicionarInformacao("RESPONSAVEL", UUID.randomUUID().toString(), atletaMock));
+        assertThrows(IllegalArgumentException.class,
+            () -> usuarioService.removerInformacao("RESPONSAVEL", atletaMock));
+        assertThrows(IllegalArgumentException.class,
+            () -> usuarioService.atualizarConfiguracoesPerfilParcialmente(
+                java.util.Map.of("posicao", "Zagueiro", "RESPONSAVEL_PENDENTE", false), atletaMock));
+        verifyNoInteractions(detalhePerfilService);
+        verify(detalhePerfilRepository, never()).getByUsuario(any());
+    }
+
+    @Test
+    @DisplayName("Projeção pública não expõe CEP nem chaves de sistema; o dono vê o CEP")
+    void projecaoPublicaDeveOcultarDadosPessoais() {
+        java.util.Map<String, Object> dados = new java.util.HashMap<>();
+        dados.put("posicao", "Atacante");
+        dados.put("cep", "30100000");
+        dados.put("RESPONSAVEL", UUID.randomUUID().toString());
+        dados.put("RESPONSAVEL_PENDENTE", false);
+        dados.put("shortlist", java.util.List.of("outro"));
+        dados.put("qualquerCoisa", "x");
+
+        var publico = CamposPerfil.projetar(dados, false);
+        assertEquals(java.util.Map.of("posicao", "Atacante", "possuiResponsavel", true), publico);
+
+        var dono = CamposPerfil.projetar(dados, true);
+        assertEquals("30100000", dono.get("cep"));
+        assertFalse(dono.containsKey("RESPONSAVEL"));
     }
 }

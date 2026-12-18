@@ -22,8 +22,10 @@ import java.util.UUID;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.verify;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.cookie;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
@@ -227,6 +229,52 @@ class ScoutPlayFunctionalTest {
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.data.detalhesPerfil.RESPONSAVEL").doesNotExist())
             .andExpect(jsonPath("$.data.detalhesPerfil.possuiResponsavel").value(true));
+    }
+
+    @Test
+    void detalhesDePerfilAceitamSoCamposPermitidosEPerfilPublicoNaoExpoeCep() throws Exception {
+        String suffix = UUID.randomUUID().toString().substring(0, 8);
+        MvcResult cadastro = cadastrar(
+            "campos." + suffix + "@scoutplay.test", "ATLETA", "2001-09-09", "923" + digits(suffix));
+        Cookie cookieAcesso = cadastro.getResponse().getCookie("access_token");
+        String username = objectMapper.readTree(cadastro.getResponse().getContentAsString())
+            .path("data").path("username").asText();
+
+        mvc.perform(post("/api/profile-detail").cookie(cookieAcesso)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(json("chave", "RESPONSAVEL", "valor", UUID.randomUUID().toString())))
+            .andExpect(status().isBadRequest())
+            .andExpect(jsonPath("$.success").value(false));
+
+        mvc.perform(patch("/api/user").cookie(cookieAcesso)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"config\":{\"RESPONSAVEL\":\"x\"}}"))
+            .andExpect(status().isBadRequest());
+
+        mvc.perform(delete("/api/profile-detail").cookie(cookieAcesso)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(json("chave", "RESPONSAVEL")))
+            .andExpect(status().isBadRequest());
+
+        mvc.perform(post("/api/profile-detail").cookie(cookieAcesso)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(json("chave", "cep", "valor", "30100000")))
+            .andExpect(status().isOk());
+        mvc.perform(post("/api/profile-detail").cookie(cookieAcesso)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(json("chave", "posicao", "valor", "Atacante")))
+            .andExpect(status().isOk());
+
+        mvc.perform(get("/api/user").param("user", username))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.data.detalhesPerfil.posicao").value("Atacante"))
+            .andExpect(jsonPath("$.data.detalhesPerfil.cep").doesNotExist())
+            .andExpect(jsonPath("$.data.detalhesPerfil.RESPONSAVEL").doesNotExist())
+            .andExpect(jsonPath("$.data.detalhesPerfil.possuiResponsavel").value(false));
+
+        mvc.perform(get("/api/user").param("user", username).cookie(cookieAcesso))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.data.detalhesPerfil.cep").value("30100000"));
     }
 
     private MvcResult cadastrar(String email, String tipo, String nascimento, String cpfPrefix) throws Exception {
