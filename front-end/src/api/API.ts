@@ -57,6 +57,20 @@ export default class {
 		this.deletarDadosUsuarioNoNavegador();
 		return true;
 	};
+	/** Exclui a conta logada (precisa da senha atual) e limpa a sessão local. */
+	excluirConta = async (senha: string): Promise<void> => {
+		const request = await fetch(`${this.BACKEND_ENDPOINT}/user`, {
+			method: "DELETE",
+			credentials: "include",
+			headers: { "Content-Type": "application/json" },
+			body: JSON.stringify({ senha }),
+		});
+		await this.lerResposta<boolean>(
+			request,
+			"Não foi possível excluir a conta",
+		);
+		this.deletarDadosUsuarioNoNavegador();
+	};
 	validarSessao = async (): Promise<boolean> => {
 		try {
 			const request = await fetch(`${this.BACKEND_ENDPOINT}/session`, {

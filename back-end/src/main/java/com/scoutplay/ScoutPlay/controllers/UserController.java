@@ -4,6 +4,7 @@ import java.util.List;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -23,6 +24,7 @@ import com.scoutplay.ScoutPlay.api.dto.AvaliacaoInputDTO;
 import com.scoutplay.ScoutPlay.api.dto.AvaliacaoOutputDTO;
 import com.scoutplay.ScoutPlay.api.dto.ConviteResponsavelDTO;
 import com.scoutplay.ScoutPlay.api.dto.DetalhePerfilOutputDTO;
+import com.scoutplay.ScoutPlay.api.dto.ExcluirContaInputDTO;
 import com.scoutplay.ScoutPlay.api.dto.ProfileDetailInputDTO;
 import com.scoutplay.ScoutPlay.api.dto.PerfilConfigInputDTO;
 import com.scoutplay.ScoutPlay.api.dto.ProfileDetailRemoveInputDTO;
@@ -33,9 +35,11 @@ import com.scoutplay.ScoutPlay.api.response.ApiResponse;
 import com.scoutplay.ScoutPlay.models.Avaliacao;
 import com.scoutplay.ScoutPlay.models.DetalhePerfil;
 import com.scoutplay.ScoutPlay.models.Usuario;
+import com.scoutplay.ScoutPlay.security.CookieAcesso;
 import com.scoutplay.ScoutPlay.security.SecurityUtils;
 import com.scoutplay.ScoutPlay.services.AvaliacaoService;
 import com.scoutplay.ScoutPlay.services.CamposPerfil;
+import com.scoutplay.ScoutPlay.services.ExclusaoContaService;
 import com.scoutplay.ScoutPlay.services.FileService;
 import com.scoutplay.ScoutPlay.services.ResponsavelService;
 import com.scoutplay.ScoutPlay.services.UsuarioService;
@@ -50,6 +54,8 @@ public class UserController {
     private final UsuarioService usuarioService;
     private final AvaliacaoService avaliacaoService;
     private final ResponsavelService responsavelService;
+    private final ExclusaoContaService exclusaoContaService;
+    private final CookieAcesso cookieAcesso;
 
     @PostMapping("/profile-detail")
     public ResponseEntity<ApiResponse<DetalhePerfilOutputDTO>> registrarNovoDetalhePerfil(@Valid @RequestBody ProfileDetailInputDTO body) {
@@ -129,6 +135,18 @@ public class UserController {
         UUID aliasId = SecurityUtils.usuarioLogadoId();
         UserProfileSummary resultado = usuarioService.atualizarPerfilParcialmente(body, usuarioService.buscarPor(aliasId));
         return ResponseEntity.ok(ApiResponse.success(resultado));
+    }
+
+    /**
+     * Exclui a conta do usuário logado (LGPD): confirma a senha, anonimiza os dados pessoais,
+     * remove perfil, posts, mídias e vínculos, e apaga o cookie de sessão.
+     */
+    @DeleteMapping("/user")
+    public ResponseEntity<ApiResponse<Boolean>> excluirConta(@Valid @RequestBody ExcluirContaInputDTO body) {
+        exclusaoContaService.excluir(SecurityUtils.usuarioLogadoId(), body.getSenha());
+        return ResponseEntity.ok()
+            .header(HttpHeaders.SET_COOKIE, cookieAcesso.remover().toString())
+            .body(ApiResponse.success(true, "Conta excluída"));
     }
 
     /** Saída de detalhes de perfil para o próprio dono: só campos públicos e privados, sem chaves de sistema. */

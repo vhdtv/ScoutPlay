@@ -5,6 +5,7 @@ import com.scoutplay.ScoutPlay.api.dto.ClientLoginOutputDTO;
 import com.scoutplay.ScoutPlay.api.dto.UserSummaryDTO;
 import com.scoutplay.ScoutPlay.api.response.ApiResponse;
 import com.scoutplay.ScoutPlay.models.Usuario;
+import com.scoutplay.ScoutPlay.security.CookieAcesso;
 import com.scoutplay.ScoutPlay.services.AuthService;
 import com.scoutplay.ScoutPlay.services.PasswordResetService;
 import com.scoutplay.ScoutPlay.services.UsuarioService;
@@ -26,6 +27,7 @@ import org.springframework.http.ResponseCookie;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
 import java.time.LocalDate;
 import java.time.Duration;
 import java.util.UUID;
@@ -39,6 +41,7 @@ public class AuthController {
     private final AuthService loginService;
     private final PasswordResetService passwordResetService;
     private final UsuarioService usuarioService;
+    private final CookieAcesso cookieAcesso;
 
     @Value("${app.cookie.secure:false}")
     private boolean cookieSecure;
@@ -63,21 +66,20 @@ public class AuthController {
 
     @PostMapping("/logout")
     public ResponseEntity<ApiResponse<Boolean>> logout() {
-        ResponseCookie accessTokenCookie = ResponseCookie.from("access_token", null)
-            .httpOnly(true)
-            .secure(cookieSecure)
-            .path("/")
-            .maxAge(0) // pede ao cliente para remover o cookie de autenticação
-            .sameSite(cookieSameSite)
-            .build();
         return ResponseEntity.ok()
-            .header(HttpHeaders.SET_COOKIE, accessTokenCookie.toString())
+            .header(HttpHeaders.SET_COOKIE, cookieAcesso.remover().toString())
             .body(ApiResponse.success(true));
     }
 
     @GetMapping("/session")
     public ResponseEntity<ApiResponse<Map<String, Object>>> session(Authentication authentication) {
         Usuario usuario = usuarioService.buscarPor(UUID.fromString(authentication.getName()));
+        if (usuario == null || !usuario.isAtivo()) {
+            // token ainda válido de uma conta excluída: a sessão não existe mais
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                .header(HttpHeaders.SET_COOKIE, cookieAcesso.remover().toString())
+                .body(ApiResponse.error("UNAUTHORIZED", "Sessão inválida"));
+        }
         Map<String, Object> session = Map.of(
             "username", usuario.getUsername(),
             "roles", authentication.getAuthorities().stream()

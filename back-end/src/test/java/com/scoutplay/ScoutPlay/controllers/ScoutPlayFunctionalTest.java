@@ -493,6 +493,122 @@ class ScoutPlayFunctionalTest {
             .andExpect(jsonPath("$.data.username").value(username));
     }
 
+    @Test
+    void exclusaoDeContaApagaDadosLoginFalhaEPerfilRetorna404() throws Exception {
+        String suffix = UUID.randomUUID().toString().substring(0, 8);
+        String email = "exclui." + suffix + "@scoutplay.test";
+        MvcResult atleta = cadastrar(email, "ATLETA", "2000-04-04", "913" + digits(suffix));
+        Cookie atletaCookie = atleta.getResponse().getCookie("access_token");
+        String atletaUsername = username(atleta);
+        MvcResult olheiro = cadastrar(
+            "olheiro.exclui." + suffix + "@scoutplay.test", "OLHEIRO", "1985-04-04", "923" + digits(suffix));
+        Cookie olheiroCookie = olheiro.getResponse().getCookie("access_token");
+        String olheiroUsername = username(olheiro);
+
+        String midiaAtleta = null;
+        String midiaOlheiro = null;
+        try {
+            JsonNode postAtleta = publicarImagem(atletaCookie);
+            midiaAtleta = postAtleta.path("src").asText();
+            String postAtletaId = postAtleta.path("url").asText();
+            JsonNode postOlheiro = publicarImagem(olheiroCookie);
+            midiaOlheiro = postOlheiro.path("src").asText();
+            String postOlheiroId = postOlheiro.path("url").asText();
+
+            // o atleta comenta no post do olheiro; o olheiro segue e guarda o atleta na shortlist
+            mvc.perform(post("/api/post/{id}/comment", postOlheiroId).cookie(atletaCookie)
+                    .contentType(MediaType.APPLICATION_JSON).content(json("texto", "meu telefone é 9999")))
+                .andExpect(status().isOk());
+            mvc.perform(post("/api/user/{u}/seguir", atletaUsername).cookie(olheiroCookie))
+                .andExpect(status().isOk());
+            mvc.perform(post("/api/user/{u}/shortlist", atletaUsername).cookie(olheiroCookie))
+                .andExpect(status().isOk());
+
+            // senha errada não exclui
+            mvc.perform(delete("/api/user").cookie(atletaCookie)
+                    .contentType(MediaType.APPLICATION_JSON).content(json("senha", "SenhaErrada1!")))
+                .andExpect(status().isBadRequest());
+            mvc.perform(get("/api/user").param("user", atletaUsername))
+                .andExpect(status().isOk());
+
+            mvc.perform(delete("/api/user").cookie(atletaCookie)
+                    .contentType(MediaType.APPLICATION_JSON).content(json("senha", "Senha123!")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data").value(true))
+                .andExpect(cookie().maxAge("access_token", 0));
+
+            // critério de aceite: login falha e o perfil some
+            mvc.perform(post("/api/login").with(ipDistinto())
+                    .contentType(MediaType.APPLICATION_JSON).content(json("email", email, "senha", "Senha123!")))
+                .andExpect(status().isBadRequest());
+            mvc.perform(get("/api/user").param("user", atletaUsername))
+                .andExpect(status().isNotFound());
+
+            // o token antigo não abre mais sessão
+            mvc.perform(get("/api/session").cookie(atletaCookie))
+                .andExpect(status().isUnauthorized());
+
+            // posts e mídia removidos; comentário em post alheio fica sem o texto original
+            mvc.perform(get("/api/post/{id}", postAtletaId))
+                .andExpect(status().isNotFound());
+            org.junit.jupiter.api.Assertions.assertFalse(Files.exists(Path.of("uploads/media").resolve(midiaAtleta)));
+            mvc.perform(get("/api/post/{id}/comments", postOlheiroId))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data[0].texto").value("[comentário removido]"))
+                .andExpect(jsonPath("$.data[0].por.username").value(org.hamcrest.Matchers.not(atletaUsername)));
+
+            // vínculos com outros usuários foram desfeitos
+            mvc.perform(get("/api/shortlist").cookie(olheiroCookie))
+                .andExpect(jsonPath("$.data.length()").value(0));
+            mvc.perform(get("/api/user").param("user", olheiroUsername))
+                .andExpect(jsonPath("$.data.seguindo").value(0));
+        } finally {
+            for (String midia : new String[] {midiaAtleta, midiaOlheiro}) {
+                if (midia != null && !midia.isBlank()) Files.deleteIfExists(Path.of("uploads/media").resolve(midia));
+            }
+        }
+    }
+
+    @Test
+    void exclusaoDaContaDoResponsavelDesfazOVinculoDoAtleta() throws Exception {
+        String suffix = UUID.randomUUID().toString().substring(0, 8);
+        MvcResult menor = cadastrar(
+            "menor.exclui." + suffix + "@scoutplay.test", "ATLETA", "2012-03-03", "933" + digits(suffix));
+        Cookie menorCookie = menor.getResponse().getCookie("access_token");
+        String menorUsername = username(menor);
+        MvcResult responsavel = cadastrar(
+            "resp.exclui." + suffix + "@scoutplay.test", "RESPONSAVEL", "1980-03-03", "943" + digits(suffix));
+        Cookie responsavelCookie = responsavel.getResponse().getCookie("access_token");
+        String responsavelUsername = username(responsavel);
+
+        mvc.perform(post("/api/user/{u}/responsavel", menorUsername).cookie(responsavelCookie))
+            .andExpect(status().isOk());
+        mvc.perform(post("/api/convites-responsavel/{r}/aceitar", responsavelUsername).cookie(menorCookie))
+            .andExpect(status().isOk());
+        mvc.perform(get("/api/user").param("user", menorUsername))
+            .andExpect(jsonPath("$.data.detalhesPerfil.possuiResponsavel").value(true));
+
+        mvc.perform(delete("/api/user").cookie(responsavelCookie)
+                .contentType(MediaType.APPLICATION_JSON).content(json("senha", "Senha123!")))
+            .andExpect(status().isOk());
+
+        mvc.perform(get("/api/user").param("user", menorUsername))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.data.detalhesPerfil.possuiResponsavel").value(false));
+    }
+
+    private JsonNode publicarImagem(Cookie autor) throws Exception {
+        byte[] png = new byte[] {(byte) 0x89, 'P', 'N', 'G', 13, 10, 26, 10};
+        MvcResult resultado = mvc.perform(multipart("/api/post/")
+                .file(new MockMultipartFile("arquivo", "jogada.png", "image/png", png))
+                .param("titulo", "Lance")
+                .param("descricao", "Descrição")
+                .cookie(autor))
+            .andExpect(status().isOk())
+            .andReturn();
+        return objectMapper.readTree(resultado.getResponse().getContentAsString()).path("data");
+    }
+
     private MvcResult cadastrar(String email, String tipo, String nascimento, String cpfPrefix) throws Exception {
         String cpf = (cpfPrefix + "00000000000").substring(0, 11);
         return mvc.perform(post("/api/signup")

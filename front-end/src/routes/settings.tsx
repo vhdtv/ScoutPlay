@@ -3,6 +3,7 @@ import { useRef, useState } from "react";
 import API from "#/api/API";
 import type { UserProfileDTO } from "#/api/tipos";
 import ConvitesResponsavel from "#/components/ConvitesResponsavel";
+import ExcluirConta from "#/components/ExcluirConta";
 import Footer from "#/components/Footer";
 import { LoggedHeader } from "#/components/Header";
 import Input from "#/components/ui/Input";
@@ -344,14 +345,7 @@ function RouteComponent() {
 						</div>
 					)}
 
-					{section === "conta" && (
-						<div className="flex flex-col gap-4">
-							<h2 className="text-xl font-bold text-slate-800 mb-1">Conta</h2>
-							<p className="text-slate-500 text-sm">
-								Gerenciamento de conta estará disponível em breve.
-							</p>
-						</div>
-					)}
+					{section === "conta" && <ExcluirConta />}
 				</div>
 			</div>
 			<Footer />

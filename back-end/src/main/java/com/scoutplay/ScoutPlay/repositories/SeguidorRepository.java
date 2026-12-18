@@ -13,6 +13,7 @@ import com.scoutplay.ScoutPlay.models.Usuario;
 public interface SeguidorRepository extends JpaRepository<Seguidor, Integer> {
     long countBySeguido(Usuario seguido);
     long countBySeguidor(Usuario seguidor);
+    void deleteBySeguidorOrSeguido(Usuario seguidor, Usuario seguido);
     boolean existsBySeguidorAndSeguido(Usuario seguidor, Usuario seguido);
     Optional<Seguidor> findBySeguidorAndSeguido(Usuario seguidor, Usuario seguido);
 

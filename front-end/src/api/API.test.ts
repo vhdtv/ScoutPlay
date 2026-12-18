@@ -185,3 +185,51 @@ describe("API de convite de responsável", () => {
 		);
 	});
 });
+
+describe("API de exclusão de conta", () => {
+	beforeEach(() => {
+		localStorage.clear();
+		vi.restoreAllMocks();
+	});
+
+	it("envia a senha no DELETE /user e limpa a sessão local", async () => {
+		localStorage.setItem("__usuario", "ana_silva");
+		const fetchMock = vi.fn().mockResolvedValue(
+			new Response(JSON.stringify({ success: true, data: true }), {
+				status: 200,
+				headers: { "Content-Type": "application/json" },
+			}),
+		);
+		vi.stubGlobal("fetch", fetchMock);
+
+		const api = new API();
+		await api.excluirConta("Senha123!");
+
+		expect(fetchMock.mock.calls[0][0]).toMatch(/\/api\/user$/);
+		expect(fetchMock.mock.calls[0][1]).toMatchObject({
+			method: "DELETE",
+			credentials: "include",
+			body: JSON.stringify({ senha: "Senha123!" }),
+		});
+		expect(api.obterDadosUsuarioNoNavegador()).toBeNull();
+	});
+
+	it("mantém a sessão e mostra a mensagem quando a senha está errada", async () => {
+		localStorage.setItem("__usuario", "ana_silva");
+		vi.stubGlobal(
+			"fetch",
+			vi
+				.fn()
+				.mockResolvedValue(
+					new Response(
+						JSON.stringify({ success: false, message: "Senha incorreta" }),
+						{ status: 400, headers: { "Content-Type": "application/json" } },
+					),
+				),
+		);
+
+		const api = new API();
+		await expect(api.excluirConta("errada")).rejects.toThrow("Senha incorreta");
+		expect(api.obterDadosUsuarioNoNavegador()).toBe("ana_silva");
+	});
+});
