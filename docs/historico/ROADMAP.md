@@ -16,7 +16,7 @@ A auditoria encontrou itens de segurança que devem bloquear um deploy público.
 | P1 | validar uploads por tamanho, tipo real e caminho normalizado | arquivos não autorizados rejeitados e mídia servida de diretório permitido |
 | P1 | fechar regras de olheiro, atleta e responsável | avaliações e shortlist autorizadas por papel no back-end |
 | P1 | [tornar builds reproduzíveis](https://github.com/vhdtv/ScoutPlay/issues/124) | lockfile versionado, versões fixas e Maven Wrapper executável |
-| P1 | criar CI para Java 21 e front-end | build, testes, lint e análise de dependências em cada pull request |
+| P1 | criar CI para Java 17 e front-end | build, testes, lint e análise de dependências em cada pull request |
 
 ## Depois — evoluir o produto
 

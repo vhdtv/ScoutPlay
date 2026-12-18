@@ -30,7 +30,7 @@
 |------|-----------|
 | 💻 Dispositivo | Notebook Windows 11 |
 | 🌐 Ambiente | Presencial — sala de reunião |
-| 🧪 Versão testada | Branch `feat/db-remodel` — Sprint 3 |
+| 🧪 Versão testada | Tag `arquivo/feat/db-remodel` — Sprint 3 |
 | 🎥 Gravação | Não (observação direta + notas escritas) |
 | 📎 Evidências | Notas de observação em `docs/testes/evidencias/` |
 

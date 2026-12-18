@@ -156,7 +156,7 @@ ScoutPlay/
 ## Branches e histórico
 
 - `ScoutPlay2.0`: produto atual e base de desenvolvimento.
-- `main`: versão acadêmica original (arquitetura antiga).
+- Tag `v1-legado` (antiga `main`): versão acadêmica original (arquitetura antiga).
 - A documentação antes mantida na branch `historico` agora está em [`docs/historico/`](docs/historico/README.md): [índice das branches](docs/historico/README.md), [roadmap consolidado](docs/historico/ROADMAP.md) e [visão funcional original](docs/historico/PLANEJAMENTO_FUNCIONAL.md).
 
 Branches experimentais incorporadas ao histórico não devem ser usadas como base de desenvolvimento.
