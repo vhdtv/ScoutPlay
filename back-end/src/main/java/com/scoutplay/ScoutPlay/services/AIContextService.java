@@ -74,7 +74,10 @@ public class AIContextService {
                 append(sb, "  Altura", data.get("altura"), "m");
                 append(sb, "  Peso", data.get("peso"), "kg");
                 append(sb, "  Pé dominante", data.get("peDominante"));
-                append(sb, "  Clubes anteriores", data.get("clubesAnteriores"));
+                // Texto livre pode citar o nome: fica de fora para menores anonimizados.
+                if (!(anonimizarMenores && menor)) {
+                    append(sb, "  Clubes anteriores", data.get("clubesAnteriores"));
+                }
             }
 
             List<Avaliacao> avaliacoes = avaliacaoRepository.findByAtleta(atleta);

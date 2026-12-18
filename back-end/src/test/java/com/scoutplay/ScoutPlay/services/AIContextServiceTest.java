@@ -14,6 +14,10 @@ import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
 import org.springframework.test.util.ReflectionTestUtils;
 
+import java.util.HashMap;
+import java.util.Map;
+
+import com.scoutplay.ScoutPlay.models.DetalhePerfil;
 import com.scoutplay.ScoutPlay.models.TipoConta;
 import com.scoutplay.ScoutPlay.models.Usuario;
 import com.scoutplay.ScoutPlay.repositories.AvaliacaoRepository;
@@ -47,6 +51,14 @@ class AIContextServiceTest {
         when(usuarioRepository.findAllAtivosByTipoContaId(eq(TipoConta.ATLETA), any(Pageable.class)))
             .thenReturn(new PageImpl<>(List.of(menor, quaseAdulto, semNascimento, adulto)));
         when(avaliacaoRepository.findByAtleta(any())).thenReturn(List.of());
+
+        DetalhePerfil detalheMenor = mock(DetalhePerfil.class);
+        Map<String, Object> dados = new HashMap<>();
+        dados.put("posicao", "Atacante");
+        dados.put("clubesAnteriores", "Escolinha do Joaozinho Menorzinho");
+        when(detalheMenor.getData()).thenReturn(dados);
+        lenient().when(detalhePerfilRepository.getByUsuario(any())).thenReturn(null);
+        lenient().when(detalhePerfilRepository.getByUsuario(menor)).thenReturn(detalheMenor);
     }
 
     @Test
@@ -61,6 +73,8 @@ class AIContextServiceTest {
         assertTrue(contexto.contains("Atleta menor de idade #2, 17 anos"));
         assertTrue(contexto.contains("Atleta menor de idade #3"));
         assertTrue(contexto.contains("Atleta: Carlos Adulto, 22 anos"), "adulto continua com nome");
+        assertTrue(contexto.contains("Posição: Atacante"), "dados esportivos do menor continuam");
+        assertFalse(contexto.contains("Clubes anteriores"), "texto livre do menor fica de fora");
     }
 
     @Test
@@ -71,6 +85,7 @@ class AIContextServiceTest {
         assertTrue(contexto.contains("Atleta: Joaozinho Menorzinho, 15 anos"));
         assertTrue(contexto.contains("Atleta: Carlos Adulto, 22 anos"));
         assertFalse(contexto.contains("menor de idade #"));
+        assertTrue(contexto.contains("Clubes anteriores: Escolinha do Joaozinho Menorzinho"));
     }
 
     private Usuario atleta(String nome, String sobrenome, LocalDate nascimento) {

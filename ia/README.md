@@ -43,7 +43,8 @@ Variáveis opcionais:
 
 `app.ia.provider` (variável `IA_PROVIDER`) escolhe quem responde:
 
-- `ollama` (padrão): este serviço, local. O contexto vai com os nomes dos atletas e não sai da máquina.
+- `ollama` (padrão): este serviço, local. O contexto vai com os nomes dos atletas para `IA_URL`; mantenha
+  `IA_URL` apontando para uma máquina sua (localhost ou rede interna), senão os dados saem dela.
 - `anthropic`: API externa, só se ativada explicitamente. Exige `ANTHROPIC_API_KEY`; o modelo vem de
   `ANTHROPIC_MODEL` (padrão `claude-haiku-4-5-20251001`). Atletas menores de 18 anos, ou sem data de
   nascimento, vão no contexto só como `Atleta menor de idade #N`, sem nome.
