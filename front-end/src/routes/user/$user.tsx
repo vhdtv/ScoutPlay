@@ -10,6 +10,9 @@ import Footer from "../../components/Footer";
 const api = new API();
 
 export const Route = createFileRoute("/user/$user")({
+	// Página pública, mas sem SSR: o loader roda no navegador e manda o
+	// cookie, então a resposta vem com os dados de quem está logado (T16).
+	ssr: false,
 	component: RouteComponent,
 	loader: async ({ params }) => ({
 		user: await api.obterDadosDoPerfil(params.user),

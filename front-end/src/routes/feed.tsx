@@ -1,4 +1,4 @@
-import { createFileRoute, Link, redirect } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import {
 	type ChangeEvent,
 	type MouseEvent,
@@ -9,6 +9,7 @@ import {
 } from "react";
 import API from "#/api/API";
 import type { MensagemDTO, PostDetailsDTO } from "#/api/tipos";
+import { exigirSessao } from "#/auth/sessao";
 import Footer from "#/components/Footer";
 import { LoggedHeader } from "#/components/Header";
 import Input from "#/components/ui/Input";
@@ -37,11 +38,9 @@ function tempoRelativo(data: Date | string): string {
 }
 
 export const Route = createFileRoute("/feed")({
-	beforeLoad: async () => {
-		const api = new API();
-		if (!api.obterDadosUsuarioNoNavegador() || !(await api.validarSessao()))
-			throw redirect({ to: "/login" });
-	},
+	// Sem SSR: a sessão é checada no navegador, que tem o cookie (T16).
+	ssr: false,
+	beforeLoad: () => exigirSessao(),
 	component: RouteComponent,
 });
 

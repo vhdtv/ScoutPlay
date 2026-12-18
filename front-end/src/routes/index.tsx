@@ -1,12 +1,8 @@
-import { createFileRoute, redirect } from "@tanstack/react-router";
-import API from "#/api/API";
+import { createFileRoute } from "@tanstack/react-router";
+import { redirecionarInicio } from "#/auth/sessao";
 
 export const Route = createFileRoute("/")({
-	beforeLoad: async () => {
-		const api = new API();
-		if (api.obterDadosUsuarioNoNavegador() && (await api.validarSessao())) {
-			throw redirect({ to: "/feed" });
-		}
-		throw redirect({ to: "/login" });
-	},
+	// Sem SSR: a sessão é checada no navegador, que tem o cookie (T16).
+	ssr: false,
+	beforeLoad: () => redirecionarInicio(),
 });
