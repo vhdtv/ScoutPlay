@@ -1,7 +1,8 @@
-import { createFileRoute, redirect } from "@tanstack/react-router";
+import { createFileRoute } from "@tanstack/react-router";
 import { useRef, useState } from "react";
 import API from "#/api/API";
 import type { UserProfileDTO } from "#/api/tipos";
+import { exigirSessao } from "#/auth/sessao";
 import ConvitesResponsavel from "#/components/ConvitesResponsavel";
 import ExcluirConta from "#/components/ExcluirConta";
 import Footer from "#/components/Footer";
@@ -12,11 +13,9 @@ import ProfilePicture from "#/components/ui/ProfilePicture";
 const api = new API();
 
 export const Route = createFileRoute("/settings")({
-	beforeLoad: async () => {
-		const api = new API();
-		if (!api.obterDadosUsuarioNoNavegador() || !(await api.validarSessao()))
-			throw redirect({ to: "/login" });
-	},
+	// Sem SSR: a sessão é checada no navegador, que tem o cookie (T16).
+	ssr: false,
+	beforeLoad: () => exigirSessao(),
 	component: RouteComponent,
 	loader: async () => {
 		try {

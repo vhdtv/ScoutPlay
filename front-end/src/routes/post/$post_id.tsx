@@ -29,6 +29,9 @@ function tempoRelativo(data: Date | string): string {
 }
 
 export const Route = createFileRoute("/post/$post_id")({
+	// Página pública, mas sem SSR: o loader roda no navegador e manda o
+	// cookie, então a resposta vem com os dados de quem está logado (T16).
+	ssr: false,
 	component: RouteComponent,
 	loader: async ({ params }) => {
 		const post = await api.obterPost(params.post_id);
