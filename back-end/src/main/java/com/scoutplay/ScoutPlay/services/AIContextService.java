@@ -29,8 +29,18 @@ public class AIContextService {
     @Value("${app.ia.max-athletes:100}")
     private int maxAthletes;
 
+    /** Idade a partir da qual o nome do atleta pode ir para um provedor externo (D4). */
+    static final int MAIORIDADE = 18;
+
+    /**
+     * Monta o texto com os atletas cadastrados.
+     *
+     * @param anonimizarMenores true quando o contexto vai para provedor externo (Anthropic):
+     *        atletas menores de 18 anos, ou sem data de nascimento, aparecem só como
+     *        "Atleta menor de idade #N", sem nome nem sobrenome.
+     */
     @Transactional(readOnly = true)
-    public String montarContexto() {
+    public String montarContexto(boolean anonimizarMenores) {
         List<Usuario> atletas = usuarioRepository
                 .findAllAtivosByTipoContaId(TipoConta.ATLETA, PageRequest.of(0, Math.max(1, Math.min(maxAthletes, 200))))
                 .getContent();
@@ -40,11 +50,21 @@ public class AIContextService {
         }
 
         StringBuilder sb = new StringBuilder();
+        int menoresAnonimos = 0;
 
         for (Usuario atleta : atletas) {
-            sb.append("Atleta: ").append(safe(atleta.getNome()));
-            if (atleta.getSobrenome() != null) sb.append(" ").append(safe(atleta.getSobrenome()));
-            if (atleta.obterIdade() != null) sb.append(", ").append(atleta.obterIdade()).append(" anos");
+            Integer idade = atleta.obterIdade();
+            // Sem data de nascimento não dá para provar maioridade: trata como menor.
+            boolean menor = idade == null || idade < MAIORIDADE;
+
+            if (anonimizarMenores && menor) {
+                menoresAnonimos++;
+                sb.append("Atleta menor de idade #").append(menoresAnonimos);
+            } else {
+                sb.append("Atleta: ").append(safe(atleta.getNome()));
+                if (atleta.getSobrenome() != null) sb.append(" ").append(safe(atleta.getSobrenome()));
+            }
+            if (idade != null) sb.append(", ").append(idade).append(" anos");
             sb.append("\n");
 
             DetalhePerfil detalhe = detalhePerfilRepository.getByUsuario(atleta);

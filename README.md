@@ -122,7 +122,7 @@ Use o perfil `prod` e forneça, no mínimo:
 | `CORS_ALLOWED_ORIGINS` | Domínio HTTPS do frontend |
 | `FRONTEND_URL` | Links enviados por e-mail |
 | `MAIL_*` | Serviço SMTP |
-| `ANTHROPIC_API_KEY` ou `IA_URL` | Provedor opcional da IA |
+| `IA_PROVIDER`, `IA_URL`, `ANTHROPIC_API_KEY`, `ANTHROPIC_MODEL` | IA: `ollama` (padrão, local em `IA_URL`) ou `anthropic` (opt-in, menores sem nome) |
 
 Ative com `SPRING_PROFILES_ACTIVE=prod`. Esse perfil força cookie seguro, respeita cabeçalhos do proxy e reduz informações de erro. Use HTTPS no proxy/reverse proxy.
 
