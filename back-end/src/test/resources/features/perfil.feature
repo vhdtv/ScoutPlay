@@ -12,13 +12,13 @@ Funcionalidade: Perfil de usuário
 
   Cenário: Adicionar detalhe ao perfil
     Dado que o atleta "fabio@atleta.com" com senha "senha123" está autenticado
-    Quando adiciono o detalhe de perfil com chave "POSICAO" e valor "Atacante"
+    Quando adiciono o detalhe de perfil com chave "posicao" e valor "Atacante"
     Então o detalhe de perfil deve ser salvo com sucesso
 
   Cenário: Remover detalhe do perfil
     Dado que o atleta "fabio@atleta.com" com senha "senha123" está autenticado
-    E que o detalhe de perfil com chave "POSICAO" e valor "Atacante" existe
-    Quando removo o detalhe de perfil com chave "POSICAO"
+    E que o detalhe de perfil com chave "posicao" e valor "Atacante" existe
+    Quando removo o detalhe de perfil com chave "posicao"
     Então o detalhe de perfil deve ser removido com sucesso
 
   Cenário: Buscar perfil de outro usuário sem autenticação
