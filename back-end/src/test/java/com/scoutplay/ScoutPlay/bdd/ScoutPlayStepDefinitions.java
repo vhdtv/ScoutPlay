@@ -1,5 +1,6 @@
 package com.scoutplay.ScoutPlay.bdd;
 
+import com.scoutplay.ScoutPlay.exceptions.CredenciaisInvalidasException;
 import com.scoutplay.ScoutPlay.api.dto.ClientLoginInputDTO;
 import com.scoutplay.ScoutPlay.api.dto.ClientLoginOutputDTO;
 import com.scoutplay.ScoutPlay.exceptions.ConflictException;
@@ -97,7 +98,7 @@ public class ScoutPlayStepDefinitions {
                     .findFirst()
                     .orElse("DESCONHECIDO");
             tipoUsuarioRetornado = tipo;
-        } catch (IllegalArgumentException e) {
+        } catch (CredenciaisInvalidasException e) {
             mensagemErroLogin = e.getMessage();
         }
     }

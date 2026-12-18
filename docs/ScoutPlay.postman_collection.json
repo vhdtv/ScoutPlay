@@ -113,13 +113,13 @@
           }
         },
         {
-          "name": "Login — email errado (deve dar 400)",
+          "name": "Login — email errado (deve dar 401)",
           "event": [
             {
               "listen": "test",
               "script": {
                 "exec": [
-                  "pm.test('Status 400 ou 409', () => pm.expect(pm.response.code).to.be.oneOf([400, 409]));",
+                  "pm.test('Status 401', () => pm.expect(pm.response.code).to.eql(401));",
                   "pm.test('success false', () => pm.expect(pm.response.json().success).to.be.false);"
                 ],
                 "type": "text/javascript"

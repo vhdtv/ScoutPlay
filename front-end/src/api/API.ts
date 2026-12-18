@@ -37,8 +37,11 @@ export default class {
 			},
 			body: JSON.stringify({ email, senha }),
 		});
-		if (request.status !== 200) throw new Error(`Login failed`);
-		const { data } = await request.json();
+		// 401 = e-mail ou senha errados; 400 = campos inválidos. Em ambos, mostra a mensagem do servidor.
+		const data = await this.lerResposta<UserSummaryDTO>(
+			request,
+			"Login ou senha incorretos",
+		);
 		this.salvarDadosUsuarioNoNavegador(data);
 		return {
 			nome: data.nome,

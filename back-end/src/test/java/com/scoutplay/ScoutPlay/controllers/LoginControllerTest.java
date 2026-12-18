@@ -1,5 +1,6 @@
 package com.scoutplay.ScoutPlay.controllers;
 
+import com.scoutplay.ScoutPlay.exceptions.CredenciaisInvalidasException;
 import com.scoutplay.ScoutPlay.api.dto.ClientLoginInputDTO;
 import com.scoutplay.ScoutPlay.api.dto.ClientLoginOutputDTO;
 import com.scoutplay.ScoutPlay.api.dto.UserSummaryDTO;
@@ -84,15 +85,16 @@ class LoginControllerTest {
     }
 
     @Test
-    void credenciaisInvalidasRetornamErroSemCookie() throws Exception {
+    void credenciaisInvalidasRetornam401SemCookie() throws Exception {
         when(authService.autenticarUsuario(any(ClientLoginInputDTO.class)))
-            .thenThrow(new IllegalArgumentException("Email ou senha inválidos"));
+            .thenThrow(new CredenciaisInvalidasException());
 
         mockMvc.perform(post("/api/login")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"email\":\"atleta@scoutplay.com\",\"senha\":\"errada\"}"))
-            .andExpect(status().isBadRequest())
+            .andExpect(status().isUnauthorized())
             .andExpect(jsonPath("$.success").value(false))
+            .andExpect(jsonPath("$.errorCode").value("UNAUTHORIZED"))
             .andExpect(jsonPath("$.message").value("Email ou senha inválidos"))
             .andExpect(cookie().doesNotExist("access_token"));
     }

@@ -540,7 +540,7 @@ class ScoutPlayFunctionalTest {
             // critério de aceite: login falha e o perfil some
             mvc.perform(post("/api/login").with(ipDistinto())
                     .contentType(MediaType.APPLICATION_JSON).content(json("email", email, "senha", "Senha123!")))
-                .andExpect(status().isBadRequest());
+                .andExpect(status().isUnauthorized());
             mvc.perform(get("/api/user").param("user", atletaUsername))
                 .andExpect(status().isNotFound());
 
