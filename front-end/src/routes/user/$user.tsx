@@ -88,12 +88,20 @@ function RouteComponent() {
 	}, [isAtletaMenor, user.username]);
 
 	const toggleShortlist = async () => {
-		if (naShortlist) {
-			await api.removerDaShortlist(user.username);
-			setNaShortlist(false);
-		} else {
-			await api.adicionarAShortlist(user.username);
-			setNaShortlist(true);
+		try {
+			if (naShortlist) {
+				await api.removerDaShortlist(user.username);
+				setNaShortlist(false);
+			} else {
+				await api.adicionarAShortlist(user.username);
+				setNaShortlist(true);
+			}
+		} catch (error) {
+			window.alert(
+				error instanceof Error
+					? error.message
+					: "Não foi possível atualizar sua lista.",
+			);
 		}
 	};
 
@@ -150,10 +158,15 @@ function RouteComponent() {
 				nota,
 				comentario || undefined,
 			);
-			setAvaliacoes((prev) => [nova, ...prev]);
+			// cada olheiro tem uma avaliação por atleta: reavaliar substitui a anterior
+			setAvaliacoes((prev) => [nova, ...prev.filter((a) => a.id !== nova.id)]);
 			setComentario("");
 			setNota(7);
-		} catch {}
+		} catch (error) {
+			window.alert(
+				error instanceof Error ? error.message : "Erro ao avaliar atleta.",
+			);
+		}
 		setEnviandoAvaliacao(false);
 	};
 
@@ -258,7 +271,7 @@ function RouteComponent() {
 								>
 									{souSeguidor ? "Seguindo" : "Seguir"}
 								</button>
-								{isOlheiro && isAtleta && (
+								{isOlheiro && isAtleta && !user.souEu && (
 									<button
 										onClick={toggleShortlist}
 										title={

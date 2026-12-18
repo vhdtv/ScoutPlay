@@ -621,9 +621,7 @@ export default class {
 				body: JSON.stringify({ nota, comentario }),
 			},
 		);
-		if (!request.ok) throw new Error("Erro ao avaliar atleta");
-		const { data } = await request.json();
-		return data as AvaliacaoDTO;
+		return this.lerResposta<AvaliacaoDTO>(request, "Erro ao avaliar atleta");
 	};
 
 	listarAvaliacoes = async (username: string): Promise<AvaliacaoDTO[]> => {
@@ -640,17 +638,31 @@ export default class {
 	// ── Shortlist ─────────────────────────────────────────────────────────────
 
 	adicionarAShortlist = async (username: string): Promise<void> => {
-		await fetch(`${this.BACKEND_ENDPOINT}/user/${username}/shortlist`, {
-			method: "POST",
-			credentials: "include",
-		});
+		const request = await fetch(
+			`${this.BACKEND_ENDPOINT}/user/${username}/shortlist`,
+			{
+				method: "POST",
+				credentials: "include",
+			},
+		);
+		await this.lerResposta<void>(
+			request,
+			"Não foi possível adicionar à sua lista",
+		);
 	};
 
 	removerDaShortlist = async (username: string): Promise<void> => {
-		await fetch(`${this.BACKEND_ENDPOINT}/user/${username}/shortlist`, {
-			method: "DELETE",
-			credentials: "include",
-		});
+		const request = await fetch(
+			`${this.BACKEND_ENDPOINT}/user/${username}/shortlist`,
+			{
+				method: "DELETE",
+				credentials: "include",
+			},
+		);
+		await this.lerResposta<void>(
+			request,
+			"Não foi possível remover da sua lista",
+		);
 	};
 
 	obterShortlist = async (): Promise<AtletaCardDTO[]> => {
