@@ -1,4 +1,4 @@
-import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
 import API from "#/api/API";
 import Footer from "#/components/Footer";
@@ -171,7 +171,7 @@ function RouteComponent() {
 	];
 	const [currentSection, setCurrentSection] = useState(STEPS.ABOUT_YOU);
 	const [erro, setErro] = useState("");
-	const navigate = useNavigate();
+	const [cadastroConcluido, setCadastroConcluido] = useState(false);
 
 	// ── Step 1: dados pessoais ────────────────────────────────────────────────
 	const [nome, setNome] = useState("");
@@ -288,7 +288,7 @@ function RouteComponent() {
 							: undefined
 						: clubesAnteriores || undefined,
 			});
-			navigate({ to: "/login" });
+			setCadastroConcluido(true);
 		} catch (ex: any) {
 			setErro(ex.message ?? "Erro ao criar conta.");
 		}
@@ -300,6 +300,21 @@ function RouteComponent() {
 		"py-3 px-5 border border-gray-200 rounded-md text-base w-full bg-white focus:outline-none focus:border-slate-400";
 
 	const renderSwitch = () => {
+		if (cadastroConcluido) {
+			return (
+				<section className="shadow-lg rounded-lg p-6 flex flex-col items-start gap-4 bg-green-50 border border-green-200">
+					<p className="text-green-800 font-semibold">
+						Conta criada com sucesso!
+					</p>
+					<p className="text-green-700 text-sm">
+						Entre com o e-mail e a senha que você acabou de cadastrar.
+					</p>
+					<Link to="/login" className="button primary rounded-full px-12">
+						Ir para o login
+					</Link>
+				</section>
+			);
+		}
 		switch (currentSection) {
 			default:
 				return (
@@ -660,9 +675,11 @@ function RouteComponent() {
 						<h1 className="text-sky-950 font-extrabold text-2xl">
 							Crie sua conta
 						</h1>
-						<p className="text-sky-950 font-extrabold mb-3">
-							{`${SECTIONS[currentSection]} (${currentSection + 1}/${SECTIONS.length})`}
-						</p>
+						{!cadastroConcluido && (
+							<p className="text-sky-950 font-extrabold mb-3">
+								{`${SECTIONS[currentSection]} (${currentSection + 1}/${SECTIONS.length})`}
+							</p>
+						)}
 					</div>
 					{renderSwitch()}
 				</section>
