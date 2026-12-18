@@ -331,7 +331,10 @@ export default class {
 			credentials: "include",
 			body: formData,
 		});
-		const { data } = await request.json();
+		const data = await this.lerResposta<PostDataOutputDTO>(
+			request,
+			"Não foi possível publicar.",
+		);
 		return {
 			url: data.url,
 			titulo: data.titulo,

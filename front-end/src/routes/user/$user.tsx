@@ -5,6 +5,7 @@ import type { AvaliacaoDTO, PostDTO } from "#/api/tipos";
 import { LoggedHeader } from "#/components/Header";
 import ProfilePostList from "#/components/ProfilePostList";
 import ProfilePicture from "#/components/ui/ProfilePicture";
+import { formatarDataHora } from "#/utils/formatarData";
 import Footer from "../../components/Footer";
 
 const api = new API();
@@ -479,7 +480,7 @@ function RouteComponent() {
 													</p>
 												)}
 												<p className="text-xs text-slate-400 mt-0.5">
-													{av.criadoEm}
+													{formatarDataHora(av.criadoEm)}
 												</p>
 											</div>
 										</div>
