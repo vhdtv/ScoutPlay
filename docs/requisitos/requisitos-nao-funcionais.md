@@ -12,7 +12,7 @@
 - JWT secret de producao nunca commitado — carregado via variavel de ambiente `JWT_SECRET`
 - URL do backend configuravel via `VITE_BACKEND_URL` no frontend (nunca hardcoded)
 - Recuperacao de senha: nova senha temporaria gerada com `SecureRandom` (10 chars alfanumericos) e enviada por email
-- Rotas publicas: `/api/login`, `/api/logout`, `/api/signup`, `/api/forgot-password`, `/api/media/*`, `/api/avatar/*`
+- Rotas publicas (`permitAll` do `SecurityConfig`): `POST` em `/api/login`, `/api/logout`, `/api/signup`, `/api/forgot-password`, `/api/reset-password`; `GET` em `/api/user`, `/api/user/*/avaliacoes`, `/api/atletas`, `/api/post/`, `/api/post/*`, `/api/post/*/comments`, `/api/media/*`, `/api/avatar/*` e Swagger
 - Todas as demais rotas exigem token JWT valido no cookie `access_token`
 
 ## RNF02 — Desempenho

@@ -43,7 +43,7 @@ Pacote base `com.scoutplay.ScoutPlay` em `back-end/src/main/java/`:
 - Documentação de produto, requisitos, testes e modelagem em `docs/`; plano do tech lead em `docs/tech-lead/plano.md`.
 
 ## Autenticação
-- Login (`POST /api/login`) grava o JWT no cookie `HttpOnly` `access_token`; `POST /api/logout` apaga; `GET /api/session` só devolve `true` quando há usuário autenticado (sem token, o Spring Security rejeita a requisição); não traz dados do usuário.
+- Login (`POST /api/login`) grava o JWT no cookie `HttpOnly` `access_token`; `POST /api/logout` apaga; `GET /api/session` devolve `{ username, roles }` do usuário logado (sem token ou com conta excluída, 401).
 - O `JwtAuthenticationFilter` aceita o token pelo cookie `access_token` ou por `Authorization: Bearer` e popula o SecurityContext com `ROLE_<TIPO>`.
 - O front chama a API com `credentials: "include"` (cookie), não manda header `Authorization`.
 - Controllers nunca leem o cookie direto: use `SecurityUtils.usuarioLogadoId()` em rota autenticada (sem login → 401) e `SecurityUtils.usuarioLogadoIdOpcional()` em rota pública que muda a resposta para quem está logado.
@@ -64,7 +64,7 @@ Pacote base `com.scoutplay.ScoutPlay` em `back-end/src/main/java/`:
 - Faça só as mudanças pedidas ou claramente necessárias. Refatoração ampla, troca de biblioteca ou renomeação de pacote: proponha e espere aprovação.
 - Toda mudança de backend vem com teste: unitário com Mockito no service; MockMvc (`ScoutPlayFunctionalTest`) ou Cucumber quando for fluxo de usuário (cadastro, login, permissão). Rode `./mvnw test` e informe o resultado real.
 - Mudança no front roda `npm run check && npm test && npm run build` e informa o resultado.
-- Mudança de contrato da API (rota, campo, status) atualiza junto o front (`front-end/src/api/`, `front-end/src/routes/`) e, quando aplicável, `docs/guia-integracao-frontend.*` e `docs/ScoutPlay.postman_collection.json`.
+- Mudança de contrato da API (rota, campo, status) atualiza junto o front (`front-end/src/api/`, `front-end/src/routes/`) e, quando aplicável, `docs/guia-integracao-frontend.md` e `docs/ScoutPlay.postman_collection.json`.
 - No front, trate `success=false` exibindo `message` ao usuário.
 - No módulo de IA, use caminhos relativos ao arquivo e parâmetros configuráveis (modelo, `top_k`). Nunca envie nome de atleta menor de idade a provedor externo (D4). Mudanças de prompt mantêm a resposta ancorada no contexto recuperado.
 - Peça confirmação ao Victor antes de: alterar `ddl-auto` ou schema em prod, apagar arquivos em `back-end/uploads/`, mexer em histórico git, apagar branch, push ou merge.
