@@ -22,7 +22,7 @@ public class AIController {
     private final AIService aiService;
 
     /**
-     * POST /api/ia/copiloto
+     * POST /api/ia/prompt
      * Copiloto ScoutPlay — responde perguntas sobre futebol e atletas cadastrados.
      * Requer token JWT. Body: { "pergunta": "..." }
      */

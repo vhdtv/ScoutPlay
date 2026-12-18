@@ -115,7 +115,7 @@
 - Edição de dados esportivos armazenados como JSONB em `DetalhePerfil`
 - Apenas o próprio usuário vê o botão "Editar perfil" e os botões de exclusão de posts
 
-**Endpoints:** `GET /api/user?username={u}` · `PATCH /api/user` · `POST /api/profile-detail` · `DELETE /api/profile-detail`
+**Endpoints:** `GET /api/user?user={username}` · `PATCH /api/user` · `POST /api/profile-detail` · `DELETE /api/profile-detail`
 
 ---
 

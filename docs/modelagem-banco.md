@@ -239,8 +239,10 @@ Todos os IDs expostos pela API sao o campo `alias_id` (UUID), nunca o `id` (INT)
 |--------|-------------------------|------|--------------------------------------------------|
 | POST   | /api/login              | Nao  | Login, define cookie `access_token` (HttpOnly)   |
 | POST   | /api/logout             | Nao  | Remove cookie `access_token`                     |
-| POST   | /api/signup             | Nao  | Cadastro (atleta ou olheiro), retorna cookie     |
-| POST   | /api/forgot-password    | Nao  | Envia nova senha temporaria por email            |
+| POST   | /api/signup             | Nao  | Cadastro (atleta, olheiro ou responsavel), retorna cookie |
+| GET    | /api/session            | Sim  | Username e papeis do usuario logado              |
+| POST   | /api/forgot-password    | Nao  | Envia link com token de recuperacao por email    |
+| POST   | /api/reset-password     | Nao  | Define nova senha a partir do token              |
 
 ### Usuarios e Perfis (`UserController`)
 | Metodo | Endpoint                       | Auth | Descricao                                 |
@@ -251,6 +253,7 @@ Todos os IDs expostos pela API sao o campo `alias_id` (UUID), nunca o `id` (INT)
 | POST   | /api/user/avatar               | Sim  | Upload de foto de perfil (multipart)      |
 | POST   | /api/profile-detail            | Sim  | Adiciona ou atualiza detalhe do perfil    |
 | DELETE | /api/profile-detail            | Sim  | Remove detalhe do perfil                  |
+| DELETE | /api/user                      | Sim  | Exclui (anonimiza) a propria conta        |
 | POST   | /api/user/{username}/seguir    | Sim  | Seguir usuario                            |
 | DELETE | /api/user/{username}/seguir    | Sim  | Parar de seguir usuario                   |
 | POST   | /api/user/{username}/avaliar   | Sim  | Olheiro avalia atleta (nota + comentario) |
@@ -258,7 +261,16 @@ Todos os IDs expostos pela API sao o campo `alias_id` (UUID), nunca o `id` (INT)
 | POST   | /api/user/{username}/shortlist | Sim  | Adicionar atleta a minha lista            |
 | DELETE | /api/user/{username}/shortlist | Sim  | Remover atleta da minha lista             |
 | GET    | /api/shortlist                 | Sim  | Listar minha lista de atletas             |
-| GET    | /api/atletas                   | Sim  | Buscar atletas com filtros e paginacao    |
+| GET    | /api/atletas                   | Nao  | Buscar atletas com filtros e paginacao    |
+| POST   | /api/user/{username}/responsavel          | Sim  | Responsavel convida atleta menor  |
+| GET    | /api/user/{username}/responsavel          | Sim  | Situacao do convite/vinculo       |
+| DELETE | /api/user/{username}/responsavel/convite  | Sim  | Responsavel cancela convite       |
+| DELETE | /api/user/{username}/responsavel          | Sim  | Responsavel desfaz vinculo        |
+| GET    | /api/convites-responsavel                 | Sim  | Atleta lista convites recebidos   |
+| POST   | /api/convites-responsavel/{resp}/aceitar  | Sim  | Atleta aceita convite             |
+| POST   | /api/convites-responsavel/{resp}/recusar  | Sim  | Atleta recusa convite             |
+
+Referencia completa (corpo, papel exigido, respostas): `docs/guia-integracao-frontend.md`.
 
 ### Posts (`PostController`)
 | Metodo | Endpoint                                    | Auth | Descricao                        |
