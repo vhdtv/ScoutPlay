@@ -25,7 +25,7 @@ Ao iniciar a T1, o dev versiona este arquivo em `docs/tech-lead/plano.md`.
 - O que fazer: tag `v1-legado` em `main`; tags `arquivo/<nome>` nas 4 branches obsoletas; `ScoutPlay2.0` como default no GitHub; apagar as branches obsoletas. Executado só com ok explícito do Victor no momento.
 - Critério de aceite: `git ls-remote --tags` mostra as tags; branch default = ScoutPlay2.0; CI aponta para a nova default.
 
-### T4 — Tirar fotos do índice  [alta] [P]  (D5)
+### T4 — Tirar fotos do índice  [alta] [P]  (D5) ✅ concluída (revisão 1, 2026-12-18)
 - Problema: 12 fotos em `back-end/uploads/fotos_perfil/` versionadas apesar do `.gitignore`.
 - O que fazer: `git rm --cached` nas fotos, manter `uploads/media/.gitkeep`.
 - Critério de aceite: `git ls-files back-end/uploads` lista só `.gitkeep`; app sobe e seed funciona sem as fotos.
