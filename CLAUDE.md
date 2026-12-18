@@ -14,7 +14,7 @@ Stack:
 - **Backend** (`back-end/`): Java 17, Spring Boot 3.5, Spring Web, Spring Data JPA, Spring Security (stateless) + JWT (jjwt 0.11.5, claims `aliasUsuario`/`tiposConta`), Bean Validation, Lombok, Spring Mail, springdoc-openapi 2.9, PostgreSQL (execução normal) e H2 (testes).
 - **Testes backend**: JUnit 5, Mockito, MockMvc, Cucumber 7 (features em `back-end/src/test/resources/features`), JaCoCo.
 - **Frontend** (`front-end/`): React 19, TypeScript, Vite 7, TanStack Router/Query/Start, Tailwind 4, Biome (lint/format) e Vitest. Rotas em `front-end/src/routes/`; cliente da API em `front-end/src/api/API.ts`.
-- **IA**: `back-end/src/main/resources/ia/` — `api.py` (FastAPI, chamado pelo backend em `app.ia.url`) com RAG via Ollama (`embeddinggemma` para embeddings, `phi3:mini` como LLM, base em `notebook/base_rag.pkl`). No backend, `AIService` usa a Anthropic quando `app.anthropic.api-key` está definida e o Ollama/`api.py` caso contrário; `AIContextService` monta o contexto de atletas. `app.py` (Streamlit), notebooks e CSVs são legado de pesquisa (a T11 move a IA para `ia/` na raiz).
+- **IA**: `ia/` na raiz, fora do jar — `api.py` (FastAPI, chamado pelo backend em `app.ia.url`) com RAG via Ollama (`embeddinggemma` para embeddings, `phi3:mini` como LLM, base em `ia/base_rag.pkl`). No backend, `AIService` usa a Anthropic quando `app.anthropic.api-key` está definida e o Ollama/`api.py` caso contrário; `AIContextService` monta o contexto de atletas. Notebooks, PDF e CSVs de pesquisa ficam em `ia/pesquisa/` (não são usados em execução).
 
 ## Comandos
 Backend (rodar dentro de `back-end/`; o `mvnw` ainda não tem bit de execução, por isso `bash`):
@@ -30,7 +30,7 @@ Frontend (rodar dentro de `front-end/`, Node 22):
 - Antes de entregar: `npm run check` (Biome), `npm test` (Vitest) e `npm run build`.
 - URL do backend: `VITE_BACKEND_URL` (padrão `http://localhost:8080`).
 
-IA: `cd back-end/src/main/resources/ia && pip install -r requirements.txt && uvicorn api:app --port 8081` (exige Ollama com `embeddinggemma` e `phi3:mini`).
+IA: `cd ia && pip install -r requirements.txt && uvicorn api:app --port 8081` (exige Ollama com `embeddinggemma` e `phi3:mini`).
 
 ## Mapa do código (backend)
 Pacote base `com.scoutplay.ScoutPlay` em `back-end/src/main/java/`:

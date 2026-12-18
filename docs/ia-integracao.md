@@ -20,7 +20,7 @@ Frontend → POST /api/ia/prompt
          AIService → POST http://localhost:8081/perguntar
                      { pergunta, contexto }
                ↓
-         Python (FastAPI — back-end/src/main/resources/ia/api.py)
+         Python (FastAPI — ia/api.py)
          [RAG do PDF de fundamentos taticos + contexto do banco]
                ↓
          Resposta do LLM → frontend (chat no feed)
@@ -62,11 +62,12 @@ Resposta:
 
 ### Servico Python (FastAPI)
 
-**Localizacao:** `back-end/src/main/resources/ia/api.py`
+**Localizacao:** `ia/api.py` (fora do jar do backend; ver `ia/README.md`)
 
 **Como iniciar:**
 ```bash
-cd back-end/src/main/resources/ia
+cd ia
+pip install -r requirements.txt
 python -m uvicorn api:app --host 0.0.0.0 --port 8081
 ```
 
@@ -82,7 +83,7 @@ ollama pull phi3:mini           # LLM para resposta
 ollama pull embeddinggemma:latest # embeddings para RAG
 ```
 
-**Base de conhecimento:** `back-end/src/main/resources/ia/notebook/base_rag.pkl`  
+**Base de conhecimento:** `ia/base_rag.pkl`  
 (395 chunks do PDF de fundamentos taticos e tecnicos do futebol — nao precisa re-gerar)
 
 ---

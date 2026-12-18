@@ -1,9 +1,11 @@
 """
 Copiloto ScoutPlay — servidor FastAPI
 
-Como rodar:
+Como rodar (dentro de ia/):
     pip install -r requirements.txt
     uvicorn api:app --host 0.0.0.0 --port 8081
+
+Detalhes em README.md.
 
 O Spring Boot chama POST /perguntar com { "pergunta": "...", "contexto": "..." }.
 O contexto é montado pelo IaContextService a partir do banco de dados — não use CSVs.
@@ -18,7 +20,8 @@ import ollama
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel
 
-BASE_RAG = os.path.join(os.path.dirname(__file__), "notebook", "base_rag.pkl")
+# Base gerada por pesquisa/nb.ipynb; pode ser trocada pela variável IA_BASE_RAG.
+BASE_RAG = os.environ.get("IA_BASE_RAG", os.path.join(os.path.dirname(__file__), "base_rag.pkl"))
 
 _textos = []
 _matriz_norm = None
