@@ -21,26 +21,30 @@ function LoginButton() {
 
 export default function LoginForm() {
 	const navigateHook = useNavigate();
-	const [loginError, setLoginError] = useState(false);
+	const [loginError, setLoginError] = useState<string | null>(null);
 	const makeLoginAttempt = async (form: FormData) => {
 		const email = form.get("E-Mail")?.toString();
 		const senha = form.get("Senha")?.toString();
 		if (!email) throw new Error(); // para forçar a cair no catch()
 		if (!senha) throw new Error(); // para forçar a cair no catch()
 		try {
-			setLoginError(false);
+			setLoginError(null);
 			const _data = await api.fazerLogin(email, senha);
 			navigateHook({ to: "/feed" });
 		} catch (error) {
 			console.error(error);
-			setLoginError(true);
+			setLoginError(
+				error instanceof Error && error.message
+					? error.message
+					: "Login ou senha incorretos",
+			);
 		}
 	};
 	return (
 		<form action={makeLoginAttempt} className="flex flex-col w-full">
 			{loginError && (
 				<span className="p-3 text-xs bg-red-100 mb-3 self-start border-1 border-red-300 rounded-md">
-					Login ou senha incorretos
+					{loginError}
 				</span>
 			)}
 			<Input

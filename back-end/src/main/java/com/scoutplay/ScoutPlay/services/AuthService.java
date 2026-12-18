@@ -4,6 +4,7 @@ import com.scoutplay.ScoutPlay.api.dto.ClientLoginInputDTO;
 import com.scoutplay.ScoutPlay.api.dto.ClientLoginOutputDTO;
 import com.scoutplay.ScoutPlay.api.dto.UserProfileSummary;
 import com.scoutplay.ScoutPlay.api.dto.UserSummaryDTO;
+import com.scoutplay.ScoutPlay.exceptions.CredenciaisInvalidasException;
 import com.scoutplay.ScoutPlay.models.TipoConta;
 import com.scoutplay.ScoutPlay.models.Usuario;
 import com.scoutplay.ScoutPlay.models.XUsuarioTipoConta;
@@ -30,7 +31,7 @@ public class AuthService {
 
     public ClientLoginOutputDTO autenticarUsuario(ClientLoginInputDTO request) {
         Usuario usuario = usuarioRepository.findByEmail(request.getEmail().trim().toLowerCase(java.util.Locale.ROOT));
-        if (usuario == null || !passwordEncoder.matches(request.getSenha(), usuario.getSenha())) throw new IllegalArgumentException("Email ou senha inválidos");
+        if (usuario == null || !passwordEncoder.matches(request.getSenha(), usuario.getSenha())) throw new CredenciaisInvalidasException();
         Set<XUsuarioTipoConta> poderesQueContaPossui = xUsuarioTipoContaRepository.getByUsuario(usuario);
         String[] poderesConta = poderesQueContaPossui.stream().map(poder -> UsuarioService.resolverTipo(poder)).toArray(String[]::new);
         

@@ -37,6 +37,28 @@ describe("API de autenticação", () => {
 		expect(localStorage.getItem("access_token")).toBeNull();
 	});
 
+	it("mostra a mensagem do servidor quando o login é rejeitado com 401", async () => {
+		vi.stubGlobal(
+			"fetch",
+			vi.fn().mockResolvedValue(
+				new Response(
+					JSON.stringify({
+						success: false,
+						errorCode: "UNAUTHORIZED",
+						message: "Email ou senha inválidos",
+					}),
+					{ status: 401, headers: { "Content-Type": "application/json" } },
+				),
+			),
+		);
+
+		const api = new API();
+		await expect(api.fazerLogin("ana@example.com", "errada")).rejects.toThrow(
+			"Email ou senha inválidos",
+		);
+		expect(api.obterDadosUsuarioNoNavegador()).toBeNull();
+	});
+
 	it("limpa o cache local quando o servidor rejeita a sessão", async () => {
 		localStorage.setItem("__usuario", "sessao_antiga");
 		localStorage.setItem("__tipoConta", JSON.stringify(["OLHEIRO"]));

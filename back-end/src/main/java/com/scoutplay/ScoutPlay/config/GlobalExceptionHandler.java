@@ -2,6 +2,7 @@ package com.scoutplay.ScoutPlay.config;
 
 import com.scoutplay.ScoutPlay.api.response.ApiResponse;
 import com.scoutplay.ScoutPlay.exceptions.ConflictException;
+import com.scoutplay.ScoutPlay.exceptions.CredenciaisInvalidasException;
 import com.scoutplay.ScoutPlay.exceptions.ResourceNotFoundException;
 import com.scoutplay.ScoutPlay.exceptions.ServiceUnavailableException;
 import lombok.extern.slf4j.Slf4j;
@@ -90,6 +91,23 @@ public class GlobalExceptionHandler {
             .build();
 
         return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(response);
+    }
+
+    /**
+     * Login com credenciais inválidas: 401 (RF-04), com a mensagem genérica da exceção
+     */
+    @ExceptionHandler(CredenciaisInvalidasException.class)
+    public ResponseEntity<ApiResponse<Void>> handleCredenciaisInvalidas(
+            CredenciaisInvalidasException ex, WebRequest request) {
+
+        ApiResponse<Void> response = ApiResponse.<Void>builder()
+            .success(false)
+            .errorCode("UNAUTHORIZED")
+            .message(ex.getMessage())
+            .timestamp(LocalDateTime.now())
+            .build();
+
+        return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(response);
     }
 
     @ExceptionHandler(AccessDeniedException.class)

@@ -59,8 +59,9 @@ class AutorizacaoFunctionalTest {
         mvc.perform(post("/api/login").with(ipDistinto())
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(login(atleta.email, "SenhaErrada1!")))
-            .andExpect(status().isBadRequest())
+            .andExpect(status().isUnauthorized())
             .andExpect(jsonPath("$.success").value(false))
+            .andExpect(jsonPath("$.errorCode").value("UNAUTHORIZED"))
             .andExpect(jsonPath("$.message").value("Email ou senha inválidos"))
             .andExpect(cookie().doesNotExist("access_token"));
 
@@ -68,7 +69,8 @@ class AutorizacaoFunctionalTest {
         mvc.perform(post("/api/login").with(ipDistinto())
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(login("ninguem." + UUID.randomUUID() + "@scoutplay.test", "Senha123!")))
-            .andExpect(status().isBadRequest())
+            .andExpect(status().isUnauthorized())
+            .andExpect(jsonPath("$.errorCode").value("UNAUTHORIZED"))
             .andExpect(jsonPath("$.message").value("Email ou senha inválidos"))
             .andExpect(cookie().doesNotExist("access_token"));
     }
