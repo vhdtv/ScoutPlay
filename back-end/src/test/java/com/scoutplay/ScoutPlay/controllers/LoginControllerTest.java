@@ -1,93 +1,119 @@
 package com.scoutplay.ScoutPlay.controllers;
 
+import com.scoutplay.ScoutPlay.api.dto.ClientLoginInputDTO;
+import com.scoutplay.ScoutPlay.api.dto.ClientLoginOutputDTO;
+import com.scoutplay.ScoutPlay.api.dto.UserSummaryDTO;
+import com.scoutplay.ScoutPlay.security.CookieAcesso;
+import com.scoutplay.ScoutPlay.security.JwtTokenProvider;
+import com.scoutplay.ScoutPlay.services.AuthService;
+import com.scoutplay.ScoutPlay.services.PasswordResetService;
+import com.scoutplay.ScoutPlay.services.UsuarioService;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
+import org.springframework.context.annotation.Import;
+import org.springframework.http.MediaType;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.web.servlet.MockMvc;
 
-// @WebMvcTest(LoginController.class)
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.argThat;
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.cookie;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+/**
+ * Teste de fatia (só a camada web) do login e logout do {@link AuthController}.
+ * O {@link AuthService} é simulado; a regra de senha fica no teste funcional.
+ * Os filtros de segurança ficam desligados porque /api/login e /api/logout são rotas públicas.
+ */
+@WebMvcTest(AuthController.class)
 @AutoConfigureMockMvc(addFilters = false)
+@Import(CookieAcesso.class)
 class LoginControllerTest {
 
-    // @Autowired
-    // private MockMvc mockMvc;
+    @Autowired
+    private MockMvc mockMvc;
 
-    // @Autowired
-    // private ObjectMapper objectMapper;
+    @MockitoBean
+    private AuthService authService;
 
-    // @MockBean
-    // private LoginService loginService;
+    @MockitoBean
+    private PasswordResetService passwordResetService;
 
-    // @MockBean
-    // private JwtTokenProvider jwtTokenProvider;
+    @MockitoBean
+    private UsuarioService usuarioService;
 
-    // @MockBean
-    // private AtletaRepository atletaRepository;
+    // dependência do JwtAuthenticationFilter, que o @WebMvcTest carrega mesmo com filtros desligados
+    @MockitoBean
+    private JwtTokenProvider jwtTokenProvider;
 
-    // @MockBean
-    // private OlheiroRepository olheiroRepository;
+    @Test
+    void loginValidoDevolveUsuarioEGravaTokenEmCookieHttpOnly() throws Exception {
+        UserSummaryDTO usuario = UserSummaryDTO.builder()
+            .nome("Joao").sobrenome("Atleta").username("joao.atleta")
+            .tipoConta(new String[] {"ATLETA"})
+            .build();
+        when(authService.autenticarUsuario(argThat(login ->
+                "atleta@scoutplay.com".equals(login.getEmail()) && "Senha123!".equals(login.getSenha()))))
+            .thenReturn(ClientLoginOutputDTO.builder()
+                .tokenAcesso("jwt-atleta")
+                .expiraEm(86_400_000L)
+                .usuario(usuario)
+                .build());
 
-    // @MockBean
-    // private ResponsavelRepository responsavelRepository;
+        mockMvc.perform(post("/api/login")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"email\":\"atleta@scoutplay.com\",\"senha\":\"Senha123!\"}"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.success").value(true))
+            .andExpect(jsonPath("$.message").value("Login realizado com sucesso"))
+            .andExpect(jsonPath("$.data.username").value("joao.atleta"))
+            .andExpect(jsonPath("$.data.tipoConta[0]").value("ATLETA"))
+            // o token só vai no cookie, nunca no corpo
+            .andExpect(jsonPath("$.data.token").doesNotExist())
+            .andExpect(jsonPath("$.data.tokenAcesso").doesNotExist())
+            .andExpect(cookie().value("access_token", "jwt-atleta"))
+            .andExpect(cookie().httpOnly("access_token", true))
+            .andExpect(cookie().path("access_token", "/"))
+            .andExpect(cookie().maxAge("access_token", 86_400));
+    }
 
-    // @Test
-    // void deveRealizarLoginDeAtletaComSucesso() throws Exception {
-    //     Atleta atleta = new Atleta();
-    //     atleta.setId("ATL-123");
-    //     atleta.setNome("Joao Atleta");
-    //     atleta.setEmail("atleta@scoutplay.com");
+    @Test
+    void credenciaisInvalidasRetornamErroSemCookie() throws Exception {
+        when(authService.autenticarUsuario(any(ClientLoginInputDTO.class)))
+            .thenThrow(new IllegalArgumentException("Email ou senha inválidos"));
 
-    //     when(loginService.autenticar("atleta@scoutplay.com", "senha123")).thenReturn(Optional.of(atleta));
-    //     when(jwtTokenProvider.generateToken("ATL-123", "ATLETA")).thenReturn("jwt-atleta");
-    //     when(jwtTokenProvider.getExpirationMs()).thenReturn(86400000L);
+        mockMvc.perform(post("/api/login")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"email\":\"atleta@scoutplay.com\",\"senha\":\"errada\"}"))
+            .andExpect(status().isBadRequest())
+            .andExpect(jsonPath("$.success").value(false))
+            .andExpect(jsonPath("$.message").value("Email ou senha inválidos"))
+            .andExpect(cookie().doesNotExist("access_token"));
+    }
 
-    //     mockMvc.perform(post("/api/login")
-    //             .contentType(MediaType.APPLICATION_JSON)
-    //             .content(objectMapper.writeValueAsString(new LoginPayload("atleta@scoutplay.com", "senha123"))))
-    //         .andExpect(status().isOk())
-    //         .andExpect(jsonPath("$.success").value(true))
-    //         .andExpect(jsonPath("$.message").value("Login realizado com sucesso"))
-    //         .andExpect(jsonPath("$.data.userType").value("ATLETA"))
-    //         .andExpect(jsonPath("$.data.userId").value("ATL-123"))
-    //         .andExpect(jsonPath("$.data.nome").value("Joao Atleta"))
-    //         .andExpect(jsonPath("$.data.email").value("atleta@scoutplay.com"))
-    //         .andExpect(jsonPath("$.data.token").value("jwt-atleta"));
-    // }
+    @Test
+    void emailOuSenhaAusentesFalhamNaValidacaoSemChamarOServico() throws Exception {
+        mockMvc.perform(post("/api/login")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"email\":\"nao-e-email\",\"senha\":\"\"}"))
+            .andExpect(status().isBadRequest())
+            .andExpect(jsonPath("$.success").value(false));
 
-    // @Test
-    // void deveRealizarLoginDeOlheiroComSucesso() throws Exception {
-    //     Olheiro olheiro = new Olheiro();
-    //     olheiro.setId("OLH-456");
-    //     olheiro.setNome("Maria Olheira");
-    //     olheiro.setEmail("olheiro@scoutplay.com");
+        verifyNoInteractions(authService);
+    }
 
-    //     when(loginService.autenticar("olheiro@scoutplay.com", "1234")).thenReturn(Optional.of(olheiro));
-    //     when(jwtTokenProvider.generateToken("OLH-456", "OLHEIRO")).thenReturn("jwt-olheiro");
-    //     when(jwtTokenProvider.getExpirationMs()).thenReturn(86400000L);
-
-    //     mockMvc.perform(post("/api/login")
-    //             .contentType(MediaType.APPLICATION_JSON)
-    //         .content(objectMapper.writeValueAsString(new LoginPayload("olheiro@scoutplay.com", "1234"))))
-    //         .andExpect(status().isOk())
-    //         .andExpect(jsonPath("$.success").value(true))
-    //         .andExpect(jsonPath("$.message").value("Login realizado com sucesso"))
-    //         .andExpect(jsonPath("$.data.userType").value("OLHEIRO"))
-    //         .andExpect(jsonPath("$.data.userId").value("OLH-456"))
-    //         .andExpect(jsonPath("$.data.nome").value("Maria Olheira"))
-    //         .andExpect(jsonPath("$.data.email").value("olheiro@scoutplay.com"))
-    //         .andExpect(jsonPath("$.data.token").value("jwt-olheiro"));
-    // }
-
-    // @Test
-    // void deveRetornarUnauthorizedQuandoCredenciaisForemInvalidas() throws Exception {
-    //     when(loginService.autenticar(anyString(), anyString())).thenReturn(Optional.empty());
-
-    //     mockMvc.perform(post("/api/login")
-    //             .contentType(MediaType.APPLICATION_JSON)
-    //             .content(objectMapper.writeValueAsString(new LoginPayload("invalido@scoutplay.com", "senha123"))))
-    //         .andExpect(status().isUnauthorized())
-    //         .andExpect(jsonPath("$.success").value(false))
-    //         .andExpect(jsonPath("$.errorCode").value("UNAUTHORIZED"))
-    //         .andExpect(jsonPath("$.message").value("Email ou senha inválidos"));
-    // }
-
-    // private record LoginPayload(String email, String senha) {
-    // }
+    @Test
+    void logoutApagaOCookieDeAcesso() throws Exception {
+        mockMvc.perform(post("/api/logout"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.success").value(true))
+            .andExpect(cookie().maxAge("access_token", 0))
+            .andExpect(cookie().httpOnly("access_token", true));
+    }
 }
