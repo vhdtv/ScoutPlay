@@ -564,10 +564,13 @@ function RouteComponent() {
 												className={inputClass}
 											/>
 										</Field>
-										<Field label="Altura (cm)">
+										<Field label="Altura (m)">
 											<input
 												type="number"
-												placeholder="Ex: 178"
+												step="0.01"
+												min="1"
+												max="2.5"
+												placeholder="Ex: 1.78"
 												value={altura}
 												onChange={(e) => setAltura(e.target.value)}
 												className={inputClass}
