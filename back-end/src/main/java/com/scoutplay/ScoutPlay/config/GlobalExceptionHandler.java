@@ -6,15 +6,19 @@ import com.scoutplay.ScoutPlay.exceptions.CredenciaisInvalidasException;
 import com.scoutplay.ScoutPlay.exceptions.ResourceNotFoundException;
 import com.scoutplay.ScoutPlay.exceptions.ServiceUnavailableException;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.AuthenticationException;
+import org.springframework.web.HttpRequestMethodNotSupportedException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.context.request.WebRequest;
+import org.springframework.web.servlet.NoHandlerFoundException;
+import org.springframework.web.servlet.resource.NoResourceFoundException;
 
 import java.time.LocalDateTime;
 import java.util.HashMap;
@@ -153,6 +157,46 @@ public class GlobalExceptionHandler {
             .build();
 
         return ResponseEntity.status(HttpStatus.NOT_FOUND).body(response);
+    }
+
+    /**
+     * Rota inexistente: 404 em vez de cair no handler genérico (500).
+     * NoResourceFoundException é a que o Spring Boot 3.2+ lança por padrão;
+     * NoHandlerFoundException cobre a configuração antiga (throw-exception-if-no-handler-found).
+     */
+    @ExceptionHandler({NoResourceFoundException.class, NoHandlerFoundException.class})
+    public ResponseEntity<ApiResponse<Void>> handleRotaNaoEncontrada(
+            Exception ex, WebRequest request) {
+
+        ApiResponse<Void> response = ApiResponse.<Void>builder()
+            .success(false)
+            .errorCode("NOT_FOUND")
+            .message("Rota não encontrada")
+            .timestamp(LocalDateTime.now())
+            .build();
+
+        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(response);
+    }
+
+    /**
+     * Rota existe, mas não com esse método HTTP (ex.: PUT /api/login): 405 com o cabeçalho Allow.
+     */
+    @ExceptionHandler(HttpRequestMethodNotSupportedException.class)
+    public ResponseEntity<ApiResponse<Void>> handleMetodoNaoSuportado(
+            HttpRequestMethodNotSupportedException ex, WebRequest request) {
+
+        ApiResponse<Void> response = ApiResponse.<Void>builder()
+            .success(false)
+            .errorCode("METHOD_NOT_ALLOWED")
+            .message("Método " + ex.getMethod() + " não permitido nesta rota")
+            .timestamp(LocalDateTime.now())
+            .build();
+
+        HttpHeaders headers = new HttpHeaders();
+        if (ex.getSupportedHttpMethods() != null) {
+            headers.setAllow(ex.getSupportedHttpMethods());
+        }
+        return ResponseEntity.status(HttpStatus.METHOD_NOT_ALLOWED).headers(headers).body(response);
     }
 
     @ExceptionHandler(ServiceUnavailableException.class)

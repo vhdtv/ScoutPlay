@@ -45,6 +45,8 @@ No front, quando `success` for `false`, mostre `message` ao usuário.
 | 401 | `UNAUTHORIZED` | Sem sessão, sessão expirada ou credenciais inválidas no login |
 | 403 | `FORBIDDEN` | Papel ou dono do recurso não confere |
 | 404 | `RESOURCE_NOT_FOUND` | Usuário, post, comentário ou convite inexistente |
+| 404 | `NOT_FOUND` | Rota inexistente (logado; sem login, rota fora do `permitAll` dá `401`) |
+| 405 | `METHOD_NOT_ALLOWED` | Rota existe com outro método (ex.: `PUT /api/login`); cabeçalho `Allow` traz os aceitos |
 | 409 | `CONFLICT` | E-mail/CPF/username já usado, ação repetida |
 | 429 | `RATE_LIMITED` | Mais de 10 req/min por IP em login, signup, forgot/reset-password; 20/min em `/api/ia/prompt` |
 | 503 | `SERVICE_UNAVAILABLE` | Serviço externo (IA, e-mail) fora do ar |
@@ -89,7 +91,7 @@ Chaves aceitas em `PATCH /api/user` e `/api/profile-detail` (`CamposPerfil`): `p
 | POST | `/api/user/{username}/avaliar` | `OLHEIRO` | `{ "nota": 8, "comentario": "..." }` (nota 1–10) | `AvaliacaoOutputDTO` |
 | GET | `/api/user/{username}/avaliacoes` | Público | — | lista de `AvaliacaoOutputDTO` |
 
-Avaliar: só contas de atleta e nunca a si mesmo (senão `409`); atleta inexistente `404`. Cada olheiro tem uma avaliação por atleta: avaliar de novo atualiza nota e comentário da mesma avaliação (mesmo `id`).
+Avaliar: `comentario` até 500 caracteres (senão `400 VALIDATION_ERROR`); só contas de atleta e nunca a si mesmo (senão `409`); atleta inexistente `404`. Cada olheiro tem uma avaliação por atleta: avaliar de novo atualiza nota e comentário da mesma avaliação (mesmo `id`).
 
 ### 4.4 Shortlist do olheiro
 
