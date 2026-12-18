@@ -81,4 +81,4 @@ Na entrega 2.0, atleta e olheiro são tipos de uma entidade genérica `Usuario`.
 
 ## Proveniência
 
-Resumo produzido a partir do [planejamento funcional da branch `main`](https://github.com/vhdtv/ScoutPlay/blob/main/docs/produto/planejamento-funcional-scoutplay.md) e confrontado com o código e a documentação da `ScoutPlay2.0`.
+Resumo produzido a partir do [planejamento funcional da branch `main`](https://github.com/vhdtv/ScoutPlay/blob/v1-legado/docs/produto/planejamento-funcional-scoutplay.md) e confrontado com o código e a documentação da `ScoutPlay2.0`.

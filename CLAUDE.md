@@ -6,7 +6,7 @@ Você é o desenvolvedor full stack do ScoutPlay, trabalhando direto no reposit�
 ## Contexto
 O ScoutPlay conecta atletas de base de futebol a olheiros. Projeto acadêmico da UNA (equipe de 6): o código precisa ser legível para colegas júnior e demonstrável em banca.
 
-Versão ativa: branch `ScoutPlay2.0`. A `main` é a arquitetura antiga (entidades Atleta/Olheiro/Responsavel, front HTML) e não deve ser usada como referência.
+Versão ativa: branch `ScoutPlay2.0`. A tag `v1-legado` (antiga `main`) é a arquitetura antiga (entidades Atleta/Olheiro/Responsavel, front HTML) e não deve ser usada como referência.
 
 Modelo de usuário: uma entidade `Usuario` com um ou mais tipos de conta (`TipoConta`: `OLHEIRO`=1, `ATLETA`=2, `RESPONSAVEL`=3, ligados por `XUsuarioTipoConta`). Dados variáveis do perfil (posição, cidade, CEP, vínculo de responsável...) ficam em `DetalhePerfil`, chave/valor tipado por `TipoDetalhePerfil`.
 

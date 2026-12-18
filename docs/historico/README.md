@@ -30,13 +30,13 @@ Foi preservado o que ajuda a explicar a visão do produto, a evolução técnica
 
 Os links abaixo permanecem no histórico de `main`; eles não foram duplicados para evitar versões concorrentes:
 
-- [Planejamento funcional original](https://github.com/vhdtv/ScoutPlay/blob/main/docs/produto/planejamento-funcional-scoutplay.md)
-- [Relatório final acadêmico](https://github.com/vhdtv/ScoutPlay/blob/main/docs/Relat%C3%B3rio%20Final%20UC%20HUB.pdf)
-- [Link do pitch registrado na primeira versão](https://github.com/vhdtv/ScoutPlay/blob/main/docs/LinkDoPitch.txt)
-- [Status da primeira versão](https://github.com/vhdtv/ScoutPlay/blob/main/README_STATUS.md)
-- [Semana 1](https://github.com/vhdtv/ScoutPlay/blob/main/SEMANA1.md) e [melhorias da Semana 1](https://github.com/vhdtv/ScoutPlay/blob/main/SEMANA1_MELHORIAS.md)
-- [Semana 2 — JWT](https://github.com/vhdtv/ScoutPlay/blob/main/SEMANA2_JWT.md)
-- [Roadmap da Semana 3](https://github.com/vhdtv/ScoutPlay/blob/main/SEMANA3_ROADMAP.md)
+- [Planejamento funcional original](https://github.com/vhdtv/ScoutPlay/blob/v1-legado/docs/produto/planejamento-funcional-scoutplay.md)
+- [Relatório final acadêmico](https://github.com/vhdtv/ScoutPlay/blob/v1-legado/docs/Relat%C3%B3rio%20Final%20UC%20HUB.pdf)
+- [Link do pitch registrado na primeira versão](https://github.com/vhdtv/ScoutPlay/blob/v1-legado/docs/LinkDoPitch.txt)
+- [Status da primeira versão](https://github.com/vhdtv/ScoutPlay/blob/v1-legado/README_STATUS.md)
+- [Semana 1](https://github.com/vhdtv/ScoutPlay/blob/v1-legado/SEMANA1.md) e [melhorias da Semana 1](https://github.com/vhdtv/ScoutPlay/blob/v1-legado/SEMANA1_MELHORIAS.md)
+- [Semana 2 — JWT](https://github.com/vhdtv/ScoutPlay/blob/v1-legado/SEMANA2_JWT.md)
+- [Roadmap da Semana 3](https://github.com/vhdtv/ScoutPlay/blob/v1-legado/SEMANA3_ROADMAP.md)
 
 O pitch externo referenciado no arquivo histórico está em [Google Drive](https://drive.google.com/file/d/1aqnwmd-CNlyTCMiKtoYXOsj-z5DU1M7z/view).
 
@@ -58,4 +58,4 @@ Consulte [PLANEJAMENTO_FUNCIONAL.md](PLANEJAMENTO_FUNCIONAL.md) e [ROADMAP.md](R
 - alterações pós-entrega de IA da `feat/db-remodel` (tag `arquivo/feat/db-remodel`), porque ainda precisam de revisão de segurança, privacidade e compatibilidade;
 - documentos semanais repetidos, preservados por links em vez de cópias.
 
-Nenhuma branch original foi excluída e nenhum commit histórico foi reescrito.
+As branches superadas foram apagadas em 2026-12-18 e continuam preservadas nas tags `v1-legado` e `arquivo/<nome>`; nenhum commit histórico foi reescrito.
