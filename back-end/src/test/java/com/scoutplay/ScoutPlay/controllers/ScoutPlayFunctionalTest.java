@@ -20,6 +20,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.UUID;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.verify;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
@@ -302,6 +303,45 @@ class ScoutPlayFunctionalTest {
             .andExpect(jsonPath("$.data.detalhesPerfil.possuiResponsavel").value(true));
         mvc.perform(get("/api/convites-responsavel").cookie(menorCookie))
             .andExpect(jsonPath("$.data.length()").value(0));
+    }
+
+    /** T21 (D7): responsável acha o atleta pela busca e convida sem digitar URL; maior não recebe convite. */
+    @Test
+    void responsavelEncontraAtletaNaBuscaEConvidaSoOMenor() throws Exception {
+        String suffix = UUID.randomUUID().toString().substring(0, 8);
+        // nome só com letras e único neste teste (dígitos viram letras: 0→a, 1→b...)
+        String nomeBusca = "Busca" + digits(suffix).chars()
+            .mapToObj(c -> String.valueOf((char) ('a' + c - '0'))).collect(java.util.stream.Collectors.joining());
+        cadastrar("busca.menor." + suffix + "@scoutplay.test", "ATLETA", "2012-03-03", "743" + digits(suffix), nomeBusca);
+        cadastrar("busca.maior." + suffix + "@scoutplay.test", "ATLETA", "1999-03-03", "753" + digits(suffix), nomeBusca);
+        Cookie responsavelCookie = cadastrar(
+            "busca.resp." + suffix + "@scoutplay.test", "RESPONSAVEL", "1980-08-08", "843" + digits(suffix))
+            .getResponse().getCookie("access_token");
+
+        MvcResult busca = mvc.perform(get("/api/atletas").param("nome", nomeBusca).cookie(responsavelCookie))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.success").value(true))
+            .andExpect(jsonPath("$.data.length()").value(2))
+            .andReturn();
+
+        String menorUsername = null;
+        String maiorUsername = null;
+        for (JsonNode card : objectMapper.readTree(busca.getResponse().getContentAsString()).path("data")) {
+            if (card.path("idade").asInt() < 18) menorUsername = card.path("username").asText();
+            else maiorUsername = card.path("username").asText();
+        }
+        assertThat(menorUsername).isNotNull();
+        assertThat(maiorUsername).isNotNull();
+
+        mvc.perform(get("/api/user/{username}/responsavel", menorUsername).cookie(responsavelCookie))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.data.status").value("NENHUM"));
+        mvc.perform(post("/api/user/{username}/responsavel", menorUsername).cookie(responsavelCookie))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.data.status").value("PENDENTE"));
+        mvc.perform(post("/api/user/{username}/responsavel", maiorUsername).cookie(responsavelCookie))
+            .andExpect(status().isConflict())
+            .andExpect(jsonPath("$.success").value(false));
     }
 
     @Test
@@ -650,13 +690,18 @@ class ScoutPlayFunctionalTest {
     }
 
     private MvcResult cadastrar(String email, String tipo, String nascimento, String cpfPrefix) throws Exception {
+        return cadastrar(email, tipo, nascimento, cpfPrefix, "Teste");
+    }
+
+    private MvcResult cadastrar(String email, String tipo, String nascimento, String cpfPrefix, String nome)
+            throws Exception {
         String cpf = (cpfPrefix + "00000000000").substring(0, 11);
         return mvc.perform(post("/api/signup")
                 .with(ipDistinto())
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("""
                     {
-                      "nome":"Teste",
+                      "nome":"%s",
                       "sobrenome":"Funcional",
                       "email":"%s",
                       "senha":"Senha123!",
@@ -664,7 +709,7 @@ class ScoutPlayFunctionalTest {
                       "tipoConta":"%s",
                       "cpf":"%s"
                     }
-                    """.formatted(email, nascimento, tipo, cpf)))
+                    """.formatted(nome, email, nascimento, tipo, cpf)))
             .andExpect(status().isOk())
             .andExpect(cookie().exists("access_token"))
             .andReturn();

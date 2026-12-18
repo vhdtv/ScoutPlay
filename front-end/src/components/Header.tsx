@@ -17,6 +17,8 @@ export default function Header() {
 export function LoggedHeader() {
 	const [username, setUsername] = useState("");
 	const [isOlheiro, setIsOlheiro] = useState(false);
+	// busca de atletas: olheiro e responsável (D7)
+	const [podeBuscarAtletas, setPodeBuscarAtletas] = useState(false);
 	const navigate = useNavigate();
 
 	useEffect(() => {
@@ -27,6 +29,7 @@ export function LoggedHeader() {
 		}
 		setUsername(u);
 		setIsOlheiro(api.isOlheiro());
+		setPodeBuscarAtletas(api.isOlheiro() || api.isResponsavel());
 	}, [navigate]);
 
 	const logout = async () => {
@@ -56,7 +59,7 @@ export function LoggedHeader() {
 					</span>
 					<span className="hidden sm:inline">Feed</span>
 				</Link>
-				{isOlheiro && (
+				{podeBuscarAtletas && (
 					<Link
 						to="/atletas"
 						className="flex items-center gap-1.5 px-3 py-2 text-sm font-medium text-slate-600 hover:text-sky-700 hover:bg-sky-50 rounded-lg transition"

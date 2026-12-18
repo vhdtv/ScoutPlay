@@ -301,3 +301,25 @@ describe("API de avaliação e lista do olheiro", () => {
 		);
 	});
 });
+
+describe("API de busca de atletas", () => {
+	it("mostra a mensagem do servidor quando a busca falha", async () => {
+		vi.stubGlobal(
+			"fetch",
+			vi.fn().mockResolvedValue(
+				new Response(
+					JSON.stringify({
+						success: false,
+						errorCode: "BAD_REQUEST",
+						message: "Página inválida",
+					}),
+					{ status: 400, headers: { "Content-Type": "application/json" } },
+				),
+			),
+		);
+
+		await expect(new API().buscarAtletas({ page: -1 })).rejects.toThrow(
+			"Página inválida",
+		);
+	});
+});
