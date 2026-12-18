@@ -277,9 +277,40 @@ class ScoutPlayFunctionalTest {
             .andExpect(jsonPath("$.data.detalhesPerfil.cep").value("30100000"));
     }
 
+    @Test
+    void endpointsAutenticadosAceitamTokenPorHeaderBearerOuCookie() throws Exception {
+        String suffix = UUID.randomUUID().toString().substring(0, 8);
+        MvcResult cadastro = cadastrar(
+            "bearer." + suffix + "@scoutplay.test", "ATLETA", "2000-10-10", "933" + digits(suffix));
+        Cookie cookieAcesso = cadastro.getResponse().getCookie("access_token");
+        String bearer = "Bearer " + cookieAcesso.getValue();
+        String username = objectMapper.readTree(cadastro.getResponse().getContentAsString())
+            .path("data").path("username").asText();
+        String outroUsername = objectMapper.readTree(cadastrar(
+                "seguido." + suffix + "@scoutplay.test", "ATLETA", "2000-11-11", "943" + digits(suffix))
+                .getResponse().getContentAsString())
+            .path("data").path("username").asText();
+
+        mvc.perform(post("/api/profile-detail").header("Authorization", bearer)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(json("chave", "cep", "valor", "30100000")))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.data.data.cep").value("30100000"))
+            .andExpect(jsonPath("$.data.data.possuiResponsavel").value(false));
+
+        mvc.perform(post("/api/user/{username}/seguir", outroUsername).cookie(cookieAcesso))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.success").value(true));
+
+        mvc.perform(get("/api/user").param("user", username).header("Authorization", bearer))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.data.detalhesPerfil.cep").value("30100000"));
+    }
+
     private MvcResult cadastrar(String email, String tipo, String nascimento, String cpfPrefix) throws Exception {
         String cpf = (cpfPrefix + "00000000000").substring(0, 11);
         return mvc.perform(post("/api/signup")
+                .with(ipDistinto())
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("""
                     {
@@ -296,6 +327,18 @@ class ScoutPlayFunctionalTest {
             .andExpect(cookie().exists("access_token"))
             .andReturn();
     }
+
+    /** Cada cadastro vem de um IP diferente para não esbarrar no limite de 10/min do RateLimitFilter. */
+    private static org.springframework.test.web.servlet.request.RequestPostProcessor ipDistinto() {
+        int n = CONTADOR_IP.incrementAndGet();
+        return request -> {
+            request.setRemoteAddr("10.0." + (n / 250) + "." + (n % 250 + 1));
+            return request;
+        };
+    }
+
+    private static final java.util.concurrent.atomic.AtomicInteger CONTADOR_IP =
+        new java.util.concurrent.atomic.AtomicInteger();
 
     private String json(String... values) throws Exception {
         java.util.Map<String, String> body = new java.util.LinkedHashMap<>();

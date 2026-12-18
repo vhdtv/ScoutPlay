@@ -46,7 +46,7 @@ Pacote base `com.scoutplay.ScoutPlay` em `back-end/src/main/java/`:
 - Login (`POST /api/login`) grava o JWT no cookie `HttpOnly` `access_token`; `POST /api/logout` apaga; `GET /api/session` só devolve `true` quando há usuário autenticado (sem token, o Spring Security rejeita a requisição); não traz dados do usuário.
 - O `JwtAuthenticationFilter` aceita o token pelo cookie `access_token` ou por `Authorization: Bearer` e popula o SecurityContext com `ROLE_<TIPO>`.
 - O front chama a API com `credentials: "include"` (cookie), não manda header `Authorization`.
-- Vários controllers ainda leem `@CookieValue("access_token")` direto; isso é dívida (T6). Em código novo ou tocado, use `SecurityUtils.currentUserId()`.
+- Controllers nunca leem o cookie direto: use `SecurityUtils.usuarioLogadoId()` em rota autenticada (sem login → 401) e `SecurityUtils.usuarioLogadoIdOpcional()` em rota pública que muda a resposta para quem está logado.
 
 ## Convenções que o código já segue
 1. Toda resposta HTTP sai embrulhada em `ApiResponse.success(...)` / `ApiResponse.error(code, msg)`. Listagens usam `PageResponse`.

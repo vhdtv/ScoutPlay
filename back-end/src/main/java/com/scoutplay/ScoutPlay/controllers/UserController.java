@@ -7,7 +7,6 @@ import java.util.stream.Collectors;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
-import org.springframework.web.bind.annotation.CookieValue;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
@@ -32,8 +31,9 @@ import com.scoutplay.ScoutPlay.api.response.ApiResponse;
 import com.scoutplay.ScoutPlay.models.Avaliacao;
 import com.scoutplay.ScoutPlay.models.DetalhePerfil;
 import com.scoutplay.ScoutPlay.models.Usuario;
-import com.scoutplay.ScoutPlay.security.JwtTokenProvider;
+import com.scoutplay.ScoutPlay.security.SecurityUtils;
 import com.scoutplay.ScoutPlay.services.AvaliacaoService;
+import com.scoutplay.ScoutPlay.services.CamposPerfil;
 import com.scoutplay.ScoutPlay.services.FileService;
 import com.scoutplay.ScoutPlay.services.UsuarioService;
 
@@ -46,15 +46,14 @@ import lombok.RequiredArgsConstructor;
 public class UserController {
     private final UsuarioService usuarioService;
     private final AvaliacaoService avaliacaoService;
-    private final JwtTokenProvider jwtTokenProvider;
 
     @PostMapping("/profile-detail")
-    public ResponseEntity<ApiResponse<DetalhePerfilOutputDTO>> registrarNovoDetalhePerfil(@Valid @RequestBody ProfileDetailInputDTO body, @CookieValue(name = "access_token", required = true) String accessToken) {
-        UUID aliasId = UUID.fromString(jwtTokenProvider.extractUserId(accessToken));
+    public ResponseEntity<ApiResponse<DetalhePerfilOutputDTO>> registrarNovoDetalhePerfil(@Valid @RequestBody ProfileDetailInputDTO body) {
+        UUID aliasId = SecurityUtils.usuarioLogadoId();
         DetalhePerfil registro = this.usuarioService.adicionarInformacao(body.getChave(), body.getValor(), this.usuarioService.buscarPor(aliasId));
         return ResponseEntity.ok(ApiResponse.success(
             DetalhePerfilOutputDTO.builder()
-                .data(registro.getData())
+                .data(CamposPerfil.projetar(registro.getData(), true))
                 .id(registro.getAliasId())
                 .userId(registro.getUsuario().getAliasId())
                 .build()
@@ -62,12 +61,12 @@ public class UserController {
     }
 
     @DeleteMapping("/profile-detail")
-    public ResponseEntity<ApiResponse<DetalhePerfilOutputDTO>> deletarDetalhePerfil(@Valid @RequestBody ProfileDetailRemoveInputDTO body, @CookieValue(name = "access_token", required = true) String accessToken) {
-        UUID aliasId = UUID.fromString(jwtTokenProvider.extractUserId(accessToken));
+    public ResponseEntity<ApiResponse<DetalhePerfilOutputDTO>> deletarDetalhePerfil(@Valid @RequestBody ProfileDetailRemoveInputDTO body) {
+        UUID aliasId = SecurityUtils.usuarioLogadoId();
         DetalhePerfil registro = this.usuarioService.removerInformacao(body.getChave(), this.usuarioService.buscarPor(aliasId));
         return ResponseEntity.ok(ApiResponse.success(
             DetalhePerfilOutputDTO.builder()
-                .data(registro.getData())
+                .data(CamposPerfil.projetar(registro.getData(), true))
                 .id(registro.getAliasId())
                 .userId(registro.getUsuario().getAliasId())
                 .build()
@@ -75,42 +74,34 @@ public class UserController {
     }
     
     @GetMapping("/user")
-    public ResponseEntity<ApiResponse<UserProfileSummary>> getUserData(@RequestParam String user, @CookieValue(name = "access_token", required = false) String accessToken) throws IllegalArgumentException {
-        UserProfileSummary userData;
-        if(accessToken == null || accessToken.isEmpty() || accessToken.isBlank()) {
-            userData = usuarioService.buscarDadosPerfil(user);
-        }
-        else {
-            UUID aliasId = UUID.fromString(jwtTokenProvider.extractUserId(accessToken));
-            userData = usuarioService.buscarDadosPerfil(user, aliasId);
-        }
+    public ResponseEntity<ApiResponse<UserProfileSummary>> getUserData(@RequestParam String user) throws IllegalArgumentException {
+        UserProfileSummary userData = SecurityUtils.usuarioLogadoIdOpcional()
+            .map(aliasId -> usuarioService.buscarDadosPerfil(user, aliasId))
+            .orElseGet(() -> usuarioService.buscarDadosPerfil(user));
         return ResponseEntity.ok(ApiResponse.success(userData));
     }
 
     
     @PostMapping("/user/{username}/seguir")
     public ResponseEntity<ApiResponse<Boolean>> seguir(
-            @PathVariable String username,
-            @CookieValue(name = "access_token", required = true) String accessToken) {
-        UUID aliasId = UUID.fromString(jwtTokenProvider.extractUserId(accessToken));
+            @PathVariable String username) {
+        UUID aliasId = SecurityUtils.usuarioLogadoId();
         boolean ok = usuarioService.seguir(aliasId, username);
         return ResponseEntity.ok(ApiResponse.success(ok));
     }
 
     @DeleteMapping("/user/{username}/seguir")
     public ResponseEntity<ApiResponse<Boolean>> pararDeSeguir(
-            @PathVariable String username,
-            @CookieValue(name = "access_token", required = true) String accessToken) {
-        UUID aliasId = UUID.fromString(jwtTokenProvider.extractUserId(accessToken));
+            @PathVariable String username) {
+        UUID aliasId = SecurityUtils.usuarioLogadoId();
         boolean ok = usuarioService.pararDeSeguir(aliasId, username);
         return ResponseEntity.ok(ApiResponse.success(ok));
     }
 
     @PostMapping(value = "/user/avatar", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ResponseEntity<ApiResponse<UserSummaryDTO>> atualizarFotoPerfil(
-            @RequestParam("arquivo") MultipartFile arquivo,
-            @CookieValue(name = "access_token", required = true) String accessToken) {
-        UUID aliasId = UUID.fromString(jwtTokenProvider.extractUserId(accessToken));
+            @RequestParam("arquivo") MultipartFile arquivo) {
+        UUID aliasId = SecurityUtils.usuarioLogadoId();
         Usuario usuario = usuarioService.buscarPor(aliasId);
         try {
             java.nio.file.Files.createDirectories(java.nio.file.Paths.get("uploads/avatars"));
@@ -132,17 +123,16 @@ public class UserController {
     }
 
     @PatchMapping("/user")
-    public ResponseEntity<ApiResponse<DetalhePerfil>> atualizarParcialmente(@Valid @RequestBody UserProfileFieldsDTO body, @CookieValue(name = "access_token", required = true) String accessToken) {
-        UUID aliasId = UUID.fromString(jwtTokenProvider.extractUserId(accessToken));
+    public ResponseEntity<ApiResponse<DetalhePerfil>> atualizarParcialmente(@Valid @RequestBody UserProfileFieldsDTO body) {
+        UUID aliasId = SecurityUtils.usuarioLogadoId();
         DetalhePerfil registro = this.usuarioService.atualizarConfiguracoesPerfilParcialmente(body.getConfig().get(), this.usuarioService.buscarPor(aliasId));
         return ResponseEntity.ok(ApiResponse.success(registro));
     }
 
     @PatchMapping("/user/info")
     public ResponseEntity<ApiResponse<com.scoutplay.ScoutPlay.api.dto.UserProfileSummary>> atualizarInfoPerfil(
-            @RequestBody UserProfileFieldsDTO body,
-            @CookieValue(name = "access_token", required = true) String accessToken) {
-        UUID aliasId = UUID.fromString(jwtTokenProvider.extractUserId(accessToken));
+            @RequestBody UserProfileFieldsDTO body) {
+        UUID aliasId = SecurityUtils.usuarioLogadoId();
         com.scoutplay.ScoutPlay.api.dto.UserProfileSummary resultado =
             usuarioService.atualizarPerfilParcialmente(body, usuarioService.buscarPor(aliasId));
         return ResponseEntity.ok(ApiResponse.success(resultado));
@@ -154,9 +144,8 @@ public class UserController {
     @PreAuthorize("hasRole('OLHEIRO')")
     public ResponseEntity<ApiResponse<AvaliacaoOutputDTO>> avaliarAtleta(
             @PathVariable String username,
-            @Valid @RequestBody AvaliacaoInputDTO body,
-            @CookieValue(name = "access_token", required = true) String accessToken) {
-        UUID olheiroId = UUID.fromString(jwtTokenProvider.extractUserId(accessToken));
+            @Valid @RequestBody AvaliacaoInputDTO body) {
+        UUID olheiroId = SecurityUtils.usuarioLogadoId();
         Usuario olheiro = usuarioService.buscarPor(olheiroId);
         Avaliacao avaliacao = avaliacaoService.criar(olheiro, username, body.getNota(), body.getComentario());
         return ResponseEntity.ok(ApiResponse.success(toAvaliacaoDTO(avaliacao)));
@@ -193,9 +182,8 @@ public class UserController {
     @PostMapping("/user/{username}/shortlist")
     @PreAuthorize("hasRole('OLHEIRO')")
     public ResponseEntity<ApiResponse<Void>> adicionarShortlist(
-            @PathVariable String username,
-            @CookieValue(name = "access_token", required = true) String accessToken) {
-        UUID olheiroId = UUID.fromString(jwtTokenProvider.extractUserId(accessToken));
+            @PathVariable String username) {
+        UUID olheiroId = SecurityUtils.usuarioLogadoId();
         usuarioService.adicionarAShortlist(olheiroId, username);
         return ResponseEntity.ok(ApiResponse.success(null));
     }
@@ -203,27 +191,24 @@ public class UserController {
     @DeleteMapping("/user/{username}/shortlist")
     @PreAuthorize("hasRole('OLHEIRO')")
     public ResponseEntity<ApiResponse<Void>> removerShortlist(
-            @PathVariable String username,
-            @CookieValue(name = "access_token", required = true) String accessToken) {
-        UUID olheiroId = UUID.fromString(jwtTokenProvider.extractUserId(accessToken));
+            @PathVariable String username) {
+        UUID olheiroId = SecurityUtils.usuarioLogadoId();
         usuarioService.removerDaShortlist(olheiroId, username);
         return ResponseEntity.ok(ApiResponse.success(null));
     }
 
     @GetMapping("/shortlist")
     @PreAuthorize("hasRole('OLHEIRO')")
-    public ResponseEntity<ApiResponse<List<AtletaCardDTO>>> obterShortlist(
-            @CookieValue(name = "access_token", required = true) String accessToken) {
-        UUID olheiroId = UUID.fromString(jwtTokenProvider.extractUserId(accessToken));
+    public ResponseEntity<ApiResponse<List<AtletaCardDTO>>> obterShortlist() {
+        UUID olheiroId = SecurityUtils.usuarioLogadoId();
         return ResponseEntity.ok(ApiResponse.success(usuarioService.obterShortlist(olheiroId)));
     }
 
     @PostMapping("/user/{username}/responsavel")
     @PreAuthorize("hasRole('RESPONSAVEL')")
     public ResponseEntity<ApiResponse<DetalhePerfilOutputDTO>> vincularResponsavel(
-            @PathVariable String username,
-            @CookieValue(name = "access_token", required = true) String accessToken) {
-        UUID responsavelId = UUID.fromString(jwtTokenProvider.extractUserId(accessToken));
+            @PathVariable String username) {
+        UUID responsavelId = SecurityUtils.usuarioLogadoId();
         DetalhePerfil detalhe = usuarioService.vincularResponsavel(responsavelId, username);
         return ResponseEntity.ok(ApiResponse.success(DetalhePerfilOutputDTO.builder()
             .data(detalhe.getData())

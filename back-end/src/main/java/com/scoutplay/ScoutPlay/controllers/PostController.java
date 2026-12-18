@@ -13,7 +13,7 @@ import com.scoutplay.ScoutPlay.models.Comentario;
 import com.scoutplay.ScoutPlay.models.Post;
 import com.scoutplay.ScoutPlay.models.Usuario;
 import com.scoutplay.ScoutPlay.exceptions.ResourceNotFoundException;
-import com.scoutplay.ScoutPlay.security.JwtTokenProvider;
+import com.scoutplay.ScoutPlay.security.SecurityUtils;
 import com.scoutplay.ScoutPlay.services.ComentarioService;
 import com.scoutplay.ScoutPlay.services.InteractionsService;
 import com.scoutplay.ScoutPlay.services.PostService;
@@ -37,7 +37,6 @@ import java.util.UUID;
 public class PostController {
 
     private final PostService postService;
-    private final JwtTokenProvider jwtTokenProvider;
     private final UsuarioService usuarioService;
     private final ComentarioService comentarioService;
     private final InteractionsService interactionsService;
@@ -61,8 +60,8 @@ public class PostController {
     
     @Transactional
     @PostMapping("/{postId}/comment")
-    public ResponseEntity<ApiResponse<CommentDataOutputDTO>> comentar(@PathVariable UUID postId, @Valid @RequestBody CommentDataInputDTO request, @CookieValue(name = "access_token", required = true) String accessToken) {
-        UUID aliasIdDoAutor = UUID.fromString(jwtTokenProvider.extractUserId(accessToken));
+    public ResponseEntity<ApiResponse<CommentDataOutputDTO>> comentar(@PathVariable UUID postId, @Valid @RequestBody CommentDataInputDTO request) {
+        UUID aliasIdDoAutor = SecurityUtils.usuarioLogadoId();
         Usuario autor = usuarioService.buscarPor(aliasIdDoAutor);
         Post post = postService.buscarPor(postId)
             .orElseThrow(() -> new ResourceNotFoundException("Post não encontrado"));
@@ -82,16 +81,16 @@ public class PostController {
     }
     
     @PostMapping("/{postId}/like")
-    public ResponseEntity<ApiResponse<Boolean>> darLike(@PathVariable UUID postId, @CookieValue(name = "access_token", required = true) String accessToken) {
-        Usuario usuario = usuarioService.buscarPorComLike(UUID.fromString(jwtTokenProvider.extractUserId(accessToken)));
+    public ResponseEntity<ApiResponse<Boolean>> darLike(@PathVariable UUID postId) {
+        Usuario usuario = usuarioService.buscarPorComLike(SecurityUtils.usuarioLogadoId());
         interactionsService.darLike(postId, usuario);
 
         return ResponseEntity.ok().body(ApiResponse.success(true));
     }
     
     @PostMapping("/{postId}/dislike")
-    public ResponseEntity<ApiResponse<Boolean>> darDislike(@PathVariable UUID postId, @CookieValue(name = "access_token", required = true) String accessToken) {
-        Usuario usuario = usuarioService.buscarPorComLike(UUID.fromString(jwtTokenProvider.extractUserId(accessToken)));
+    public ResponseEntity<ApiResponse<Boolean>> darDislike(@PathVariable UUID postId) {
+        Usuario usuario = usuarioService.buscarPorComLike(SecurityUtils.usuarioLogadoId());
         interactionsService.darDislike(postId, usuario);
 
         return ResponseEntity.ok().body(ApiResponse.success(true));
@@ -100,16 +99,13 @@ public class PostController {
     @Transactional
     @GetMapping("/{postId}/comments")
     public ResponseEntity<ApiResponse<ArrayList<CommentDataOutputDTO>>> obterComentarios(
-            @PathVariable UUID postId,
-            @CookieValue(name = "access_token", required = false) String accessToken) {
+            @PathVariable UUID postId) {
         Optional<Post> item = postService.buscarPor(postId);
         if(item.isEmpty()) throw new ResourceNotFoundException("Post não encontrado");
         Post post = item.get();
-        Usuario logado = null;
-        if (accessToken != null) {
-            try { logado = usuarioService.buscarPor(UUID.fromString(jwtTokenProvider.extractUserId(accessToken))); } catch (Exception ignored) {}
-        }
-        final Usuario usuarioLogado = logado;
+        final Usuario usuarioLogado = SecurityUtils.usuarioLogadoIdOpcional()
+            .map(usuarioService::buscarPor)
+            .orElse(null);
         ArrayList<Comentario> raiz = comentarioService.buscarRaizPorPost(post);
         ArrayList<CommentDataOutputDTO> output = raiz.stream().map(c -> toDTO(c, postId, usuarioLogado))
             .collect(java.util.stream.Collectors.toCollection(ArrayList::new));
@@ -119,9 +115,8 @@ public class PostController {
     @PostMapping("/{postId}/comment/{commentId}/like")
     public ResponseEntity<ApiResponse<Boolean>> curtirComentario(
             @PathVariable UUID postId,
-            @PathVariable UUID commentId,
-            @CookieValue(name = "access_token", required = true) String accessToken) {
-        UUID userId = UUID.fromString(jwtTokenProvider.extractUserId(accessToken));
+            @PathVariable UUID commentId) {
+        UUID userId = SecurityUtils.usuarioLogadoId();
         Usuario usuario = usuarioService.buscarPor(userId);
         Post post = postService.buscarPor(postId)
             .orElseThrow(() -> new ResourceNotFoundException("Post não encontrado"));
@@ -133,9 +128,8 @@ public class PostController {
     @PostMapping("/{postId}/comment/{commentId}/dislike")
     public ResponseEntity<ApiResponse<Boolean>> descurtirComentario(
             @PathVariable UUID postId,
-            @PathVariable UUID commentId,
-            @CookieValue(name = "access_token", required = true) String accessToken) {
-        UUID userId = UUID.fromString(jwtTokenProvider.extractUserId(accessToken));
+            @PathVariable UUID commentId) {
+        UUID userId = SecurityUtils.usuarioLogadoId();
         Usuario usuario = usuarioService.buscarPor(userId);
         Post post = postService.buscarPor(postId)
             .orElseThrow(() -> new ResourceNotFoundException("Post não encontrado"));
@@ -149,9 +143,8 @@ public class PostController {
     public ResponseEntity<ApiResponse<CommentDataOutputDTO>> responderComentario(
             @PathVariable UUID postId,
             @PathVariable UUID commentId,
-            @Valid @RequestBody CommentDataInputDTO request,
-            @CookieValue(name = "access_token", required = true) String accessToken) {
-        UUID userId = UUID.fromString(jwtTokenProvider.extractUserId(accessToken));
+            @Valid @RequestBody CommentDataInputDTO request) {
+        UUID userId = SecurityUtils.usuarioLogadoId();
         Usuario autor = usuarioService.buscarPor(userId);
         Post post = postService.buscarPor(postId)
             .orElseThrow(() -> new ResourceNotFoundException("Post não encontrado"));
@@ -199,16 +192,14 @@ public class PostController {
     // }
 
     @GetMapping("/{postId}")
-    public ResponseEntity<ApiResponse<PostDetailsDTO>> buscar(@PathVariable UUID postId, @CookieValue(name = "access_token", required = false) String accessToken) {
+    public ResponseEntity<ApiResponse<PostDetailsDTO>> buscar(@PathVariable UUID postId) {
         Optional<Post> post = postService.buscarPorComLike(postId);
         if(post.isEmpty()) return ResponseEntity.status(HttpStatus.NOT_FOUND).body(ApiResponse.error("404", "Not Found"));
 
-        Usuario usuario;
-        Boolean deuLike = false;
-        if(accessToken != null) {
-            usuario = usuarioService.buscarPor(UUID.fromString(jwtTokenProvider.extractUserId(accessToken)));
-            deuLike = post.get().getUsuariosQueCurtiram().contains(usuario);
-        }
+        Boolean deuLike = SecurityUtils.usuarioLogadoIdOpcional()
+            .map(usuarioService::buscarPor)
+            .map(usuario -> post.get().getUsuariosQueCurtiram().contains(usuario))
+            .orElse(false);
         return ResponseEntity.ok(ApiResponse.success(PostDetailsDTO.builder()
             .url(post.get().getAliasId())
             .interacoes(Optional.of(InteracoesDTO.builder()
@@ -242,9 +233,8 @@ public class PostController {
 
     @DeleteMapping("/{postId}")
     public ResponseEntity<ApiResponse<Void>> deletar(
-            @PathVariable UUID postId,
-            @CookieValue(name = "access_token", required = true) String accessToken) {
-        UUID userId = UUID.fromString(jwtTokenProvider.extractUserId(accessToken));
+            @PathVariable UUID postId) {
+        UUID userId = SecurityUtils.usuarioLogadoId();
         postService.deletar(postId, userId);
         return ResponseEntity.ok(ApiResponse.success(null, "Post deletado com sucesso"));
     }
