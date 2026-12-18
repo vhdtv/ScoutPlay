@@ -12,7 +12,8 @@ import java.util.Set;
  *   <li>{@link #PUBLICOS}: aparecem no perfil para qualquer visitante.</li>
  *   <li>{@link #PRIVADOS}: editáveis, mas só o dono do perfil vê (dados pessoais).</li>
  * </ul>
- * Chaves de sistema ({@code RESPONSAVEL}, {@code RESPONSAVEL_PENDENTE}, {@code shortlist})
+ * Chaves de sistema ({@code RESPONSAVEL}, {@code RESPONSAVEL_PENDENTE}, {@code CONVITES_RESPONSAVEL},
+ * {@code shortlist})
  * só são gravadas pelos services e nunca saem no perfil.
  */
 public final class CamposPerfil {

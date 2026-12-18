@@ -21,6 +21,7 @@ import org.springframework.web.multipart.MultipartFile;
 import com.scoutplay.ScoutPlay.api.dto.AtletaCardDTO;
 import com.scoutplay.ScoutPlay.api.dto.AvaliacaoInputDTO;
 import com.scoutplay.ScoutPlay.api.dto.AvaliacaoOutputDTO;
+import com.scoutplay.ScoutPlay.api.dto.ConviteResponsavelDTO;
 import com.scoutplay.ScoutPlay.api.dto.DetalhePerfilOutputDTO;
 import com.scoutplay.ScoutPlay.api.dto.ProfileDetailInputDTO;
 import com.scoutplay.ScoutPlay.api.dto.ProfileDetailRemoveInputDTO;
@@ -35,6 +36,7 @@ import com.scoutplay.ScoutPlay.security.SecurityUtils;
 import com.scoutplay.ScoutPlay.services.AvaliacaoService;
 import com.scoutplay.ScoutPlay.services.CamposPerfil;
 import com.scoutplay.ScoutPlay.services.FileService;
+import com.scoutplay.ScoutPlay.services.ResponsavelService;
 import com.scoutplay.ScoutPlay.services.UsuarioService;
 
 import jakarta.validation.Valid;
@@ -46,6 +48,7 @@ import lombok.RequiredArgsConstructor;
 public class UserController {
     private final UsuarioService usuarioService;
     private final AvaliacaoService avaliacaoService;
+    private final ResponsavelService responsavelService;
 
     @PostMapping("/profile-detail")
     public ResponseEntity<ApiResponse<DetalhePerfilOutputDTO>> registrarNovoDetalhePerfil(@Valid @RequestBody ProfileDetailInputDTO body) {
@@ -204,17 +207,38 @@ public class UserController {
         return ResponseEntity.ok(ApiResponse.success(usuarioService.obterShortlist(olheiroId)));
     }
 
+    // ── Responsável por convite (D3) ──────────────────────────────────────────
+
+    /** Responsável convida um atleta menor; o vínculo só vale depois que o atleta aceitar. */
     @PostMapping("/user/{username}/responsavel")
     @PreAuthorize("hasRole('RESPONSAVEL')")
-    public ResponseEntity<ApiResponse<DetalhePerfilOutputDTO>> vincularResponsavel(
+    public ResponseEntity<ApiResponse<ConviteResponsavelDTO>> convidarAtleta(
             @PathVariable String username) {
         UUID responsavelId = SecurityUtils.usuarioLogadoId();
-        DetalhePerfil detalhe = usuarioService.vincularResponsavel(responsavelId, username);
-        return ResponseEntity.ok(ApiResponse.success(DetalhePerfilOutputDTO.builder()
-            .data(detalhe.getData())
-            .id(detalhe.getAliasId())
-            .userId(detalhe.getUsuario().getAliasId())
-            .build()));
+        return ResponseEntity.ok(ApiResponse.success(responsavelService.convidar(responsavelId, username)));
+    }
+
+    @GetMapping("/convites-responsavel")
+    @PreAuthorize("hasRole('ATLETA')")
+    public ResponseEntity<ApiResponse<List<ConviteResponsavelDTO>>> listarConvitesResponsavel() {
+        UUID atletaId = SecurityUtils.usuarioLogadoId();
+        return ResponseEntity.ok(ApiResponse.success(responsavelService.listarConvites(atletaId)));
+    }
+
+    @PostMapping("/convites-responsavel/{responsavelUsername}/aceitar")
+    @PreAuthorize("hasRole('ATLETA')")
+    public ResponseEntity<ApiResponse<ConviteResponsavelDTO>> aceitarConviteResponsavel(
+            @PathVariable String responsavelUsername) {
+        UUID atletaId = SecurityUtils.usuarioLogadoId();
+        return ResponseEntity.ok(ApiResponse.success(responsavelService.aceitar(atletaId, responsavelUsername)));
+    }
+
+    @PostMapping("/convites-responsavel/{responsavelUsername}/recusar")
+    @PreAuthorize("hasRole('ATLETA')")
+    public ResponseEntity<ApiResponse<ConviteResponsavelDTO>> recusarConviteResponsavel(
+            @PathVariable String responsavelUsername) {
+        UUID atletaId = SecurityUtils.usuarioLogadoId();
+        return ResponseEntity.ok(ApiResponse.success(responsavelService.recusar(atletaId, responsavelUsername)));
     }
 
     // ── Busca de atletas ──────────────────────────────────────────────────────
