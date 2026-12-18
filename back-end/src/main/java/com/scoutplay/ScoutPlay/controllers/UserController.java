@@ -218,6 +218,33 @@ public class UserController {
         return ResponseEntity.ok(ApiResponse.success(responsavelService.convidar(responsavelId, username)));
     }
 
+    /** Situação do responsável logado com o atleta: NENHUM, PENDENTE ou ACEITO. */
+    @GetMapping("/user/{username}/responsavel")
+    @PreAuthorize("hasRole('RESPONSAVEL')")
+    public ResponseEntity<ApiResponse<ConviteResponsavelDTO>> situacaoResponsavel(
+            @PathVariable String username) {
+        UUID responsavelId = SecurityUtils.usuarioLogadoId();
+        return ResponseEntity.ok(ApiResponse.success(responsavelService.situacao(responsavelId, username)));
+    }
+
+    /** Responsável retira o próprio convite pendente. */
+    @DeleteMapping("/user/{username}/responsavel/convite")
+    @PreAuthorize("hasRole('RESPONSAVEL')")
+    public ResponseEntity<ApiResponse<ConviteResponsavelDTO>> cancelarConviteResponsavel(
+            @PathVariable String username) {
+        UUID responsavelId = SecurityUtils.usuarioLogadoId();
+        return ResponseEntity.ok(ApiResponse.success(responsavelService.cancelarConvite(responsavelId, username)));
+    }
+
+    /** Responsável vinculado desfaz o vínculo; o atleta não remove o responsável sozinho. */
+    @DeleteMapping("/user/{username}/responsavel")
+    @PreAuthorize("hasRole('RESPONSAVEL')")
+    public ResponseEntity<ApiResponse<ConviteResponsavelDTO>> desvincularResponsavel(
+            @PathVariable String username) {
+        UUID responsavelId = SecurityUtils.usuarioLogadoId();
+        return ResponseEntity.ok(ApiResponse.success(responsavelService.desvincular(responsavelId, username)));
+    }
+
     @GetMapping("/convites-responsavel")
     @PreAuthorize("hasRole('ATLETA')")
     public ResponseEntity<ApiResponse<List<ConviteResponsavelDTO>>> listarConvitesResponsavel() {

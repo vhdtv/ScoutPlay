@@ -52,6 +52,8 @@ function RouteComponent() {
 	const [isOlheiro, setIsOlheiro] = useState(false);
 	const [isResponsavel, setIsResponsavel] = useState(false);
 	const [vinculando, setVinculando] = useState(false);
+	// situação do responsável logado com este atleta (NENHUM, PENDENTE ou ACEITO)
+	const [situacaoVinculo, setSituacaoVinculo] = useState<string | null>(null);
 	const [naShortlist, setNaShortlist] = useState(false);
 	const [avaliacoes, setAvaliacoes] = useState<AvaliacaoDTO[]>([]);
 	const [nota, setNota] = useState(7);
@@ -61,6 +63,7 @@ function RouteComponent() {
 	const isAtleta = (user.tipoConta as any[])?.some(
 		(t: string) => t === "ATLETA" || t === "Atleta",
 	);
+	const isAtletaMenor = isAtleta && user.idade != null && user.idade < 18;
 
 	useEffect(() => {
 		setIsOlheiro(api.isOlheiro());
@@ -73,6 +76,14 @@ function RouteComponent() {
 		}
 	}, [isAtleta, user.username]);
 
+	useEffect(() => {
+		if (!api.isResponsavel() || !isAtletaMenor) return;
+		api
+			.situacaoResponsavel(user.username)
+			.then((s) => setSituacaoVinculo(s.status))
+			.catch(() => setSituacaoVinculo(null));
+	}, [isAtletaMenor, user.username]);
+
 	const toggleShortlist = async () => {
 		if (naShortlist) {
 			await api.removerDaShortlist(user.username);
@@ -83,24 +94,49 @@ function RouteComponent() {
 		}
 	};
 
-	const vincularComoResponsavel = async () => {
+	// convidar, cancelar convite ou desfazer vínculo, conforme a situação atual
+	const acaoResponsavel = async () => {
 		if (vinculando) return;
+		if (
+			situacaoVinculo === "ACEITO" &&
+			!window.confirm("Desfazer o vínculo de responsável com este atleta?")
+		) {
+			return;
+		}
 		setVinculando(true);
 		try {
-			await api.convidarComoResponsavel(user.username);
-			window.alert(
-				"Convite enviado. O vínculo vale depois que o atleta aceitar.",
-			);
+			if (situacaoVinculo === "ACEITO") {
+				await api.desvincularResponsavel(user.username);
+				setSituacaoVinculo("NENHUM");
+				window.alert("Vínculo desfeito.");
+			} else if (situacaoVinculo === "PENDENTE") {
+				await api.cancelarConviteResponsavel(user.username);
+				setSituacaoVinculo("NENHUM");
+				window.alert("Convite cancelado.");
+			} else {
+				await api.convidarComoResponsavel(user.username);
+				setSituacaoVinculo("PENDENTE");
+				window.alert(
+					"Convite enviado. O vínculo vale depois que o atleta aceitar.",
+				);
+			}
 		} catch (error) {
 			window.alert(
 				error instanceof Error
 					? error.message
-					: "Não foi possível enviar o convite.",
+					: "Não foi possível concluir a ação.",
 			);
 		} finally {
 			setVinculando(false);
 		}
 	};
+
+	const rotuloResponsavel =
+		situacaoVinculo === "ACEITO"
+			? "Desfazer vínculo"
+			: situacaoVinculo === "PENDENTE"
+				? "Cancelar convite"
+				: "Sou responsável";
 
 	const enviarAvaliacao = async () => {
 		if (enviandoAvaliacao) return;
@@ -244,18 +280,20 @@ function RouteComponent() {
 										</span>
 									</button>
 								)}
-								{isResponsavel &&
-									isAtleta &&
-									user.idade != null &&
-									user.idade < 18 && (
-										<button
-											onClick={vincularComoResponsavel}
-											disabled={vinculando}
-											className="px-4 py-2 rounded-full text-sm font-semibold border border-emerald-500 text-emerald-700 hover:bg-emerald-50 disabled:opacity-50"
-										>
-											{vinculando ? "Enviando..." : "Sou responsável"}
-										</button>
-									)}
+								{isResponsavel && isAtletaMenor && (
+									<button
+										onClick={acaoResponsavel}
+										disabled={vinculando}
+										className={`px-4 py-2 rounded-full text-sm font-semibold border disabled:opacity-50 ${
+											situacaoVinculo === "ACEITO" ||
+											situacaoVinculo === "PENDENTE"
+												? "border-red-400 text-red-600 hover:bg-red-50"
+												: "border-emerald-500 text-emerald-700 hover:bg-emerald-50"
+										}`}
+									>
+										{vinculando ? "Enviando..." : rotuloResponsavel}
+									</button>
+								)}
 							</>
 						)}
 					</div>

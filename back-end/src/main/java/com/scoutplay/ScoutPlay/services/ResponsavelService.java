@@ -29,6 +29,8 @@ import lombok.RequiredArgsConstructor;
  *   <li>O responsável convida o atleta: o id do responsável entra na lista
  *       {@code CONVITES_RESPONSAVEL} do perfil do atleta (convite pendente).</li>
  *   <li>O próprio atleta aceita ou recusa. Só o aceite grava {@code RESPONSAVEL}.</li>
+ *   <li>O responsável pode cancelar o convite pendente ou desfazer o vínculo. O atleta não
+ *       remove o responsável sozinho, para não burlar a supervisão (T7b).</li>
  * </ol>
  * As chaves ficam no {@code DetalhePerfil} do atleta (sem tabela nova) e são de sistema:
  * o usuário não grava nem vê essas chaves pelas rotas de perfil (ver {@link CamposPerfil}).
@@ -117,6 +119,58 @@ public class ResponsavelService {
         convites.remove(responsavel.getAliasId().toString());
         detalhePerfilService.adicionarInformacao(CHAVE_CONVITES, convites, atleta);
         return new ConviteResponsavelDTO(resumo(responsavel), atleta.getUsername(), ConviteResponsavelDTO.RECUSADO);
+    }
+
+    /**
+     * Situação do responsável logado com o atleta: {@code ACEITO} se é o responsável vinculado,
+     * {@code PENDENTE} se há convite dele aguardando resposta, {@code NENHUM} caso contrário.
+     */
+    @Transactional
+    public ConviteResponsavelDTO situacao(UUID responsavelId, String atletaUsername) {
+        Usuario responsavel = buscarUsuario(responsavelId);
+        Usuario atleta = buscarUsuario(atletaUsername);
+        Map<String, Object> dados = dadosDoPerfil(atleta);
+        String idResponsavel = responsavel.getAliasId().toString();
+        String status = ConviteResponsavelDTO.NENHUM;
+        if (idResponsavel.equals(String.valueOf(dados.get(CHAVE_RESPONSAVEL)))) {
+            status = ConviteResponsavelDTO.ACEITO;
+        } else if (convitesPendentes(dados).contains(idResponsavel)) {
+            status = ConviteResponsavelDTO.PENDENTE;
+        }
+        return new ConviteResponsavelDTO(resumo(responsavel), atleta.getUsername(), status);
+    }
+
+    /** Responsável logado retira o próprio convite pendente para o atleta. */
+    @Transactional
+    public ConviteResponsavelDTO cancelarConvite(UUID responsavelId, String atletaUsername) {
+        Usuario responsavel = buscarUsuario(responsavelId);
+        Usuario atleta = buscarUsuario(atletaUsername);
+        Map<String, Object> dados = dadosDoPerfil(atleta);
+        exigirConvite(dados, responsavel);
+
+        List<String> convites = convitesPendentes(dados);
+        convites.remove(responsavel.getAliasId().toString());
+        detalhePerfilService.adicionarInformacao(CHAVE_CONVITES, convites, atleta);
+        return new ConviteResponsavelDTO(resumo(responsavel), atleta.getUsername(), ConviteResponsavelDTO.CANCELADO);
+    }
+
+    /**
+     * Responsável logado encerra o vínculo com o atleta. Só o responsável vinculado pode fazer
+     * isso; para qualquer outro usuário o vínculo "não existe" (404). O atleta volta a aceitar
+     * novos convites.
+     */
+    @Transactional
+    public ConviteResponsavelDTO desvincular(UUID responsavelId, String atletaUsername) {
+        Usuario responsavel = buscarUsuario(responsavelId);
+        Usuario atleta = buscarUsuario(atletaUsername);
+        Map<String, Object> dados = dadosDoPerfil(atleta);
+        if (!responsavel.getAliasId().toString().equals(String.valueOf(dados.get(CHAVE_RESPONSAVEL)))) {
+            throw new ResourceNotFoundException("Vínculo não encontrado");
+        }
+
+        detalhePerfilService.removerInformacao(CHAVE_RESPONSAVEL, atleta);
+        detalhePerfilService.adicionarInformacao(CHAVE_PENDENTE, true, atleta);
+        return new ConviteResponsavelDTO(resumo(responsavel), atleta.getUsername(), ConviteResponsavelDTO.DESVINCULADO);
     }
 
     private void exigirConvite(Map<String, Object> dados, Usuario responsavel) {

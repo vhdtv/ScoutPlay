@@ -293,6 +293,65 @@ class ScoutPlayFunctionalTest {
     }
 
     @Test
+    void responsavelCancelaConviteEDesfazVinculo() throws Exception {
+        String suffix = UUID.randomUUID().toString().substring(0, 8);
+        MvcResult menor = cadastrar(
+            "desfaz." + suffix + "@scoutplay.test", "ATLETA", "2012-05-05", "753" + digits(suffix));
+        Cookie menorCookie = menor.getResponse().getCookie("access_token");
+        String menorUsername = username(menor);
+        MvcResult responsavel = cadastrar(
+            "resp.desfaz." + suffix + "@scoutplay.test", "RESPONSAVEL", "1982-05-05", "853" + digits(suffix));
+        Cookie responsavelCookie = responsavel.getResponse().getCookie("access_token");
+        String responsavelUsername = username(responsavel);
+        Cookie outroResponsavelCookie = cadastrar(
+            "resp.outro." + suffix + "@scoutplay.test", "RESPONSAVEL", "1983-06-06", "863" + digits(suffix))
+            .getResponse().getCookie("access_token");
+
+        // cancelar sem convite → 404
+        mvc.perform(delete("/api/user/{username}/responsavel/convite", menorUsername).cookie(responsavelCookie))
+            .andExpect(status().isNotFound());
+
+        // convite criado e cancelado some da lista do atleta
+        mvc.perform(post("/api/user/{username}/responsavel", menorUsername).cookie(responsavelCookie))
+            .andExpect(status().isOk());
+        mvc.perform(get("/api/user/{username}/responsavel", menorUsername).cookie(responsavelCookie))
+            .andExpect(jsonPath("$.data.status").value("PENDENTE"));
+        mvc.perform(delete("/api/user/{username}/responsavel/convite", menorUsername).cookie(outroResponsavelCookie))
+            .andExpect(status().isNotFound());
+        mvc.perform(delete("/api/user/{username}/responsavel/convite", menorUsername).cookie(responsavelCookie))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.data.status").value("CANCELADO"));
+        mvc.perform(get("/api/convites-responsavel").cookie(menorCookie))
+            .andExpect(jsonPath("$.data.length()").value(0));
+
+        // novo convite aceito → vínculo
+        mvc.perform(post("/api/user/{username}/responsavel", menorUsername).cookie(responsavelCookie))
+            .andExpect(status().isOk());
+        mvc.perform(post("/api/convites-responsavel/{responsavel}/aceitar", responsavelUsername).cookie(menorCookie))
+            .andExpect(status().isOk());
+        mvc.perform(get("/api/user/{username}/responsavel", menorUsername).cookie(responsavelCookie))
+            .andExpect(jsonPath("$.data.status").value("ACEITO"));
+
+        // nem o próprio atleta nem outro responsável desfazem o vínculo
+        mvc.perform(delete("/api/user/{username}/responsavel", menorUsername).cookie(menorCookie))
+            .andExpect(status().isForbidden());
+        mvc.perform(delete("/api/user/{username}/responsavel", menorUsername).cookie(outroResponsavelCookie))
+            .andExpect(status().isNotFound());
+        mvc.perform(get("/api/user").param("user", menorUsername))
+            .andExpect(jsonPath("$.data.detalhesPerfil.possuiResponsavel").value(true));
+
+        // o responsável vinculado desfaz e pode convidar de novo
+        mvc.perform(delete("/api/user/{username}/responsavel", menorUsername).cookie(responsavelCookie))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.data.status").value("DESVINCULADO"));
+        mvc.perform(get("/api/user").param("user", menorUsername))
+            .andExpect(jsonPath("$.data.detalhesPerfil.possuiResponsavel").value(false));
+        mvc.perform(post("/api/user/{username}/responsavel", menorUsername).cookie(responsavelCookie))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.data.status").value("PENDENTE"));
+    }
+
+    @Test
     void detalhesDePerfilAceitamSoCamposPermitidosEPerfilPublicoNaoExpoeCep() throws Exception {
         String suffix = UUID.randomUUID().toString().substring(0, 8);
         MvcResult cadastro = cadastrar(

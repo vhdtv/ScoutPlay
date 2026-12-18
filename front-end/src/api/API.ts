@@ -262,6 +262,37 @@ export default class {
 		);
 		return this.lerResposta(request, "Não foi possível responder o convite");
 	};
+
+	/** Situação do responsável logado com o atleta: NENHUM, PENDENTE ou ACEITO. */
+	situacaoResponsavel = async (
+		atletaUsername: string,
+	): Promise<ConviteResponsavelDTO> => {
+		const request = await fetch(
+			`${this.BACKEND_ENDPOINT}/user/${atletaUsername}/responsavel`,
+			{ credentials: "include" },
+		);
+		return this.lerResposta(request, "Não foi possível consultar o vínculo");
+	};
+
+	cancelarConviteResponsavel = async (
+		atletaUsername: string,
+	): Promise<ConviteResponsavelDTO> => {
+		const request = await fetch(
+			`${this.BACKEND_ENDPOINT}/user/${atletaUsername}/responsavel/convite`,
+			{ method: "DELETE", credentials: "include" },
+		);
+		return this.lerResposta(request, "Não foi possível cancelar o convite");
+	};
+
+	desvincularResponsavel = async (
+		atletaUsername: string,
+	): Promise<ConviteResponsavelDTO> => {
+		const request = await fetch(
+			`${this.BACKEND_ENDPOINT}/user/${atletaUsername}/responsavel`,
+			{ method: "DELETE", credentials: "include" },
+		);
+		return this.lerResposta(request, "Não foi possível desfazer o vínculo");
+	};
 	criarPost = async ({
 		titulo,
 		arquivo,

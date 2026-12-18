@@ -125,4 +125,63 @@ describe("API de convite de responsável", () => {
 			new API().responderConviteResponsavel("outro", "aceitar"),
 		).rejects.toThrow("Convite não encontrado");
 	});
+
+	it("responsável cancela convite e desfaz vínculo com DELETE", async () => {
+		const resposta = (status: string) =>
+			new Response(
+				JSON.stringify({
+					success: true,
+					data: {
+						responsavel: { username: "maria_mae", nome: "Maria" },
+						atletaUsername: "joao",
+						status,
+					},
+				}),
+				{ status: 200, headers: { "Content-Type": "application/json" } },
+			);
+		const fetchMock = vi
+			.fn()
+			.mockResolvedValueOnce(resposta("CANCELADO"))
+			.mockResolvedValueOnce(resposta("DESVINCULADO"));
+		vi.stubGlobal("fetch", fetchMock);
+		const api = new API();
+
+		expect((await api.cancelarConviteResponsavel("joao")).status).toBe(
+			"CANCELADO",
+		);
+		expect((await api.desvincularResponsavel("joao")).status).toBe(
+			"DESVINCULADO",
+		);
+		expect(fetchMock.mock.calls[0][0]).toMatch(
+			/\/api\/user\/joao\/responsavel\/convite$/,
+		);
+		expect(fetchMock.mock.calls[1][0]).toMatch(
+			/\/api\/user\/joao\/responsavel$/,
+		);
+		for (const chamada of fetchMock.mock.calls) {
+			expect(chamada[1]).toMatchObject({
+				method: "DELETE",
+				credentials: "include",
+			});
+		}
+	});
+
+	it("mostra a mensagem do servidor quando o vínculo não é do responsável", async () => {
+		vi.stubGlobal(
+			"fetch",
+			vi.fn().mockResolvedValue(
+				new Response(
+					JSON.stringify({
+						success: false,
+						message: "Vínculo não encontrado",
+					}),
+					{ status: 404, headers: { "Content-Type": "application/json" } },
+				),
+			),
+		);
+
+		await expect(new API().desvincularResponsavel("joao")).rejects.toThrow(
+			"Vínculo não encontrado",
+		);
+	});
 });

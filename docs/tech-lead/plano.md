@@ -12,7 +12,7 @@ Ao iniciar a T1, o dev versiona este arquivo em `docs/tech-lead/plano.md`.
 
 ## Tarefas (em ordem de execução)
 
-### T1 — Atualizar CLAUDE.md do dev para a 2.0  [alta] [P]
+### T1 — Atualizar CLAUDE.md do dev para a 2.0  [alta] [P]  ✅ concluída (revisão 1, 2026-12-18)
 - Problema: CLAUDE.md descreve a `main` (Java 21, pacote `repositorys`, Atleta/Olheiro/Responsavel, HTML estático, auth por header).
 - O que fazer: refletir `back-end/` + `front-end/`, Java 17, `repositories/`, modelo `Usuario` + `TipoConta` + `DetalhePerfil`, auth por cookie `access_token`, comandos de teste do front (`npm run check`, `npm test`).
 - Critério de aceite: todo comando e caminho citado existe na 2.0.
@@ -21,7 +21,7 @@ Ao iniciar a T1, o dev versiona este arquivo em `docs/tech-lead/plano.md`.
 - O que fazer: merge de `agent/hardening-validacao` e `historico` em `ScoutPlay2.0`, resolver conflitos.
 - Critério de aceite: `./mvnw test` passa com os cenários Cucumber incluídos (CucumberTest); `npm run check && npm test && npm run build` passam; CI verde.
 
-### T3 — Reorganizar branches  [alta] [P]  (D1, D2)
+### T3 — Reorganizar branches  [alta] [P]  (D1, D2)  ✅ concluída (revisão 1, 2026-12-18)
 - O que fazer: tag `v1-legado` em `main`; tags `arquivo/<nome>` nas 4 branches obsoletas; `ScoutPlay2.0` como default no GitHub; apagar as branches obsoletas. Executado só com ok explícito do Victor no momento.
 - Critério de aceite: `git ls-remote --tags` mostra as tags; branch default = ScoutPlay2.0; CI aponta para a nova default.
 
@@ -30,20 +30,25 @@ Ao iniciar a T1, o dev versiona este arquivo em `docs/tech-lead/plano.md`.
 - O que fazer: `git rm --cached` nas fotos, manter `uploads/media/.gitkeep`.
 - Critério de aceite: `git ls-files back-end/uploads` lista só `.gitkeep`; app sobe e seed funciona sem as fotos.
 
-### T5 — Whitelist de detalhes de perfil e projeção pública  [alta] [M]
+### T5 — Whitelist de detalhes de perfil e projeção pública  [alta] [M]  ✅ concluída (revisão 1, 2026-12-18)
 - Problema: `POST /api/profile-detail` e `PATCH /api/user` aceitam qualquer chave (atleta grava `RESPONSAVEL`); `GET /api/user` público devolve `detalhesPerfil` inteiro (CEP).
 - O que fazer: lista fechada de chaves editáveis pelo usuário; chaves de sistema (`RESPONSAVEL*`) só pelo service; resposta pública sem CEP/telefone/CPF.
 - Critério de aceite: teste que tenta gravar `RESPONSAVEL` via API recebe 400; `GET /api/user` sem login não contém `cep`.
 
-### T6 — Autenticação via SecurityContext nos controllers  [alta] [M]
+### T6 — Autenticação via SecurityContext nos controllers  [alta] [M]  ✅ concluída (revisão 1, 2026-12-18)
 - Problema: controllers leem `@CookieValue("access_token")`; com `Authorization: Bearer` retornam 400.
 - O que fazer: usar `SecurityUtils.currentUserId()` em todos os endpoints autenticados.
 - Critério de aceite: teste funcional chamando um endpoint autenticado com Bearer e outro com cookie, ambos 200.
 
-### T7 — Vínculo responsável por convite  [alta] [M]  (D3)
+### T7 — Vínculo responsável por convite  [alta] [M]  (D3)  ✅ concluída (revisão 1, 2026-12-18)
 - Problema: `POST /api/user/{username}/responsavel` vincula qualquer menor sem confirmação.
 - O que fazer: responsável cria convite pendente; atleta menor aceita ou recusa; só após aceite vale o vínculo. Front com tela de aceite.
 - Critério de aceite: testes — convite fica pendente; outro atleta não aceita convite alheio; após aceite `possuiResponsavel=true`; recusa não vincula.
+
+### T7b — Responsável cancela convite e desfaz vínculo  [média] [P]  (D3)
+- Problema: após a T7 não há rota para o responsável retirar um convite pendente nem para encerrar o vínculo depois do aceite (o antigo `desvincularResponsavel` do `UsuarioService` não tem rota).
+- O que fazer: no `ResponsavelService`, o responsável logado cancela o próprio convite pendente para um atleta e desfaz o vínculo com um atleta que ele representa. Só o responsável vinculado pode desfazer (o atleta menor não remove o responsável sozinho, para não burlar a supervisão). Remover o método antigo sem rota. Front: botões em Configurações/perfil do atleta para o responsável.
+- Critério de aceite: testes — cancelar remove o convite da lista do atleta; cancelar convite inexistente ou de outro responsável → 404; desfazer pelo responsável vinculado deixa `possuiResponsavel=false` e permite novo convite; outro responsável ou o próprio atleta tentando desfazer → 403/404; `bash ./mvnw test` e `npm run check && npm test && npm run build` passam.
 
 ### T8 — PATCH de perfil: DTO, validação e foto  [média] [P]
 - Problema: `PATCH /api/user` devolve entidade `DetalhePerfil` e dá NPE sem detalhes; `PATCH /api/user/info` aceita `fotoPerfil` arbitrário.
