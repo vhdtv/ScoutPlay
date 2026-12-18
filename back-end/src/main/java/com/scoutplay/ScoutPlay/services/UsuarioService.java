@@ -403,7 +403,6 @@ public class UsuarioService {
             .collect(Collectors.toList());
     }
 
-    @SuppressWarnings("unchecked")
     /** Diz se o atleta está na shortlist do olheiro (a lista guarda o username canônico). */
     private boolean estaNaShortlist(Usuario olheiro, Usuario atleta) {
         DetalhePerfil dp = detalhePerfilRepository.getByUsuario(olheiro);
@@ -411,6 +410,7 @@ public class UsuarioService {
         return shortlistDe(dp).contains(atleta.getUsername());
     }
 
+    @SuppressWarnings("unchecked")
     private List<String> shortlistDe(DetalhePerfil dp) {
         Object raw = dp.getData().get("shortlist");
         if (raw instanceof List) return new ArrayList<>((List<String>) raw);
