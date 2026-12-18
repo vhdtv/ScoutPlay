@@ -142,6 +142,46 @@ class ScoutPlayFunctionalTest {
     }
 
     @Test
+    void perfilInformaSeAtletaEstaNaMinhaListaDoOlheiroLogado() throws Exception {
+        String suffix = UUID.randomUUID().toString().substring(0, 8);
+        MvcResult atleta = cadastrar(
+            "lista." + suffix + "@scoutplay.test", "ATLETA", "2003-03-03", "623" + digits(suffix));
+        String atletaUsername = objectMapper.readTree(atleta.getResponse().getContentAsString())
+            .path("data").path("username").asText();
+        Cookie olheiroCookie = cadastrar(
+            "olh1." + suffix + "@scoutplay.test", "OLHEIRO", "1980-01-01", "723" + digits(suffix))
+            .getResponse().getCookie("access_token");
+        Cookie outroOlheiroCookie = cadastrar(
+            "olh2." + suffix + "@scoutplay.test", "OLHEIRO", "1981-01-01", "823" + digits(suffix))
+            .getResponse().getCookie("access_token");
+
+        // antes de adicionar: fora da lista
+        mvc.perform(get("/api/user").param("user", atletaUsername).cookie(olheiroCookie))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.data.naMinhaLista").value(false));
+
+        mvc.perform(post("/api/user/{username}/shortlist", atletaUsername).cookie(olheiroCookie))
+            .andExpect(status().isOk());
+
+        // ao reabrir o perfil, o olheiro que adicionou vê o atleta na lista
+        mvc.perform(get("/api/user").param("user", atletaUsername).cookie(olheiroCookie))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.data.naMinhaLista").value(true));
+
+        // outro olheiro e visitante anônimo não
+        mvc.perform(get("/api/user").param("user", atletaUsername).cookie(outroOlheiroCookie))
+            .andExpect(jsonPath("$.data.naMinhaLista").value(false));
+        mvc.perform(get("/api/user").param("user", atletaUsername))
+            .andExpect(jsonPath("$.data.naMinhaLista").value(false));
+
+        // depois de remover, volta a false
+        mvc.perform(delete("/api/user/{username}/shortlist", atletaUsername).cookie(olheiroCookie))
+            .andExpect(status().isOk());
+        mvc.perform(get("/api/user").param("user", atletaUsername).cookie(olheiroCookie))
+            .andExpect(jsonPath("$.data.naMinhaLista").value(false));
+    }
+
+    @Test
     void atletaPodePublicarImagemEFeedPublicoPodeListaLa() throws Exception {
         String suffix = UUID.randomUUID().toString().substring(0, 8);
         Cookie atletaCookie = cadastrar(
