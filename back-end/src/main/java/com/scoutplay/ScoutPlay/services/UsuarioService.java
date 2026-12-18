@@ -99,18 +99,6 @@ public class UsuarioService {
     }
     
     @Transactional
-    public void desvincularResponsavel(Usuario responsavel, Usuario atleta) {
-        if(!tipoContaService.verificarTipoConta(atleta, TipoConta.ATLETA)) throw new ConflictException("A conta informada não é do tipo válido (Tipo A)");
-        Map<String, Object> detalhePerfilDoAtleta = detalhePerfilRepository.getByUsuario(atleta).getData();
-        // valida se esse responsavel realmente é o RESPONSAVEL de atleta
-        if (!Objects.equals(String.valueOf(detalhePerfilDoAtleta.get("RESPONSAVEL")), responsavel.getAliasId().toString())) {
-            throw new ConflictException("Usuário não autorizado a realizar esta ação");
-        }
-        detalhePerfilDoAtleta.remove("RESPONSAVEL");
-        detalhePerfilDoAtleta.put("RESPONSAVEL_PENDENTE", true);
-    }
-    
-    @Transactional
     public Usuario cadastrarOlheiro(Usuario usuario) {
         validarCredenciaisBasicas(usuario);
         if(usuario.getCpf() != null && usuarioRepository.existsByCpf(usuario.getCpf())) throw new ConflictException("Um cadastro com este CPF já existe.");

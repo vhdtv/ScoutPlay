@@ -136,4 +136,63 @@ class ResponsavelServiceTest {
         verify(detalhePerfilService).adicionarInformacao("CONVITES_RESPONSAVEL", List.of(), atleta);
         verify(detalhePerfilService, never()).adicionarInformacao(anyMap(), any());
     }
+
+    @Test
+    @DisplayName("Responsável cancela o próprio convite pendente")
+    void cancelarRemoveConvite() {
+        dadosAtleta.put("CONVITES_RESPONSAVEL", new ArrayList<>(List.of(responsavel.getAliasId().toString())));
+
+        ConviteResponsavelDTO convite = responsavelService.cancelarConvite(responsavel.getAliasId(), "joao_menor");
+
+        assertEquals(ConviteResponsavelDTO.CANCELADO, convite.status());
+        verify(detalhePerfilService).adicionarInformacao("CONVITES_RESPONSAVEL", List.of(), atleta);
+    }
+
+    @Test
+    @DisplayName("Cancelar convite inexistente ou de outro responsável dá 404")
+    void cancelarConviteAlheioFalha() {
+        dadosAtleta.put("CONVITES_RESPONSAVEL", new ArrayList<>(List.of(UUID.randomUUID().toString())));
+
+        assertThrows(ResourceNotFoundException.class,
+            () -> responsavelService.cancelarConvite(responsavel.getAliasId(), "joao_menor"));
+        verifyNoInteractions(detalhePerfilService);
+    }
+
+    @Test
+    @DisplayName("Responsável vinculado desfaz o vínculo e o atleta volta a ficar pendente")
+    void desvincularPeloResponsavel() {
+        dadosAtleta.put("RESPONSAVEL", responsavel.getAliasId().toString());
+
+        ConviteResponsavelDTO resultado = responsavelService.desvincular(responsavel.getAliasId(), "joao_menor");
+
+        assertEquals(ConviteResponsavelDTO.DESVINCULADO, resultado.status());
+        verify(detalhePerfilService).removerInformacao("RESPONSAVEL", atleta);
+        verify(detalhePerfilService).adicionarInformacao("RESPONSAVEL_PENDENTE", true, atleta);
+    }
+
+    @Test
+    @DisplayName("Outro usuário não desfaz vínculo alheio (404)")
+    void desvincularPorOutroFalha() {
+        dadosAtleta.put("RESPONSAVEL", UUID.randomUUID().toString());
+
+        assertThrows(ResourceNotFoundException.class,
+            () -> responsavelService.desvincular(responsavel.getAliasId(), "joao_menor"));
+        verifyNoInteractions(detalhePerfilService);
+    }
+
+    @Test
+    @DisplayName("Situação indica NENHUM, PENDENTE ou ACEITO para o responsável logado")
+    void situacaoDoResponsavel() {
+        assertEquals(ConviteResponsavelDTO.NENHUM,
+            responsavelService.situacao(responsavel.getAliasId(), "joao_menor").status());
+
+        dadosAtleta.put("CONVITES_RESPONSAVEL", new ArrayList<>(List.of(responsavel.getAliasId().toString())));
+        assertEquals(ConviteResponsavelDTO.PENDENTE,
+            responsavelService.situacao(responsavel.getAliasId(), "joao_menor").status());
+
+        dadosAtleta.remove("CONVITES_RESPONSAVEL");
+        dadosAtleta.put("RESPONSAVEL", responsavel.getAliasId().toString());
+        assertEquals(ConviteResponsavelDTO.ACEITO,
+            responsavelService.situacao(responsavel.getAliasId(), "joao_menor").status());
+    }
 }

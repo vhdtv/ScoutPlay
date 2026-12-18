@@ -27,7 +27,13 @@ export type TipoContaDTO = "ATLETA" | "RESPONSAVEL";
 export type ConviteResponsavelDTO = {
 	responsavel: UserSummaryDTO;
 	atletaUsername: string;
-	status: "PENDENTE" | "ACEITO" | "RECUSADO";
+	status:
+		| "PENDENTE"
+		| "ACEITO"
+		| "RECUSADO"
+		| "CANCELADO"
+		| "DESVINCULADO"
+		| "NENHUM";
 };
 
 export type UserProfileDetailDTO = {
