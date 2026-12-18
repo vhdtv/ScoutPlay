@@ -271,30 +271,6 @@ public class UsuarioService {
         return detalhePerfilService.removerInformacao(chave, usuario);
     }
 
-    @Transactional
-    public void banir() {}
-
-    @Transactional
-    public void removerBanimento() {}
-
-    @Transactional
-    public void deletar() {}
-
-    @Transactional
-    public void deletarPermanentemente() {}
-
-    @Transactional
-    public void mudarFotoPerfil() {}
-
-    @Transactional
-    public void removerFotoPerfil() {}
-
-    @Transactional
-    public void buscarSeguidores() {}
-
-    @Transactional
-    public void buscarQuemSegue() {}
-
     static String resolverTipo(XUsuarioTipoConta relacao) {
         if (relacao == null) return "USUARIO";
         return switch (relacao.getTipoConta().getId()) {

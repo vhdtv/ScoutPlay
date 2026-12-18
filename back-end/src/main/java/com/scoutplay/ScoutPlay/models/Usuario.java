@@ -104,6 +104,26 @@ public class Usuario extends TabelaBase {
         return (primeira + segunda).toUpperCase();
     }
 
+    /**
+     * Exclusão de conta (T9): apaga os dados pessoais e desativa a conta, mantendo a linha para não
+     * quebrar avaliações e comentários feitos por ela. Troca o aliasId para que tokens antigos
+     * deixem de apontar para esta conta e troca o username, liberando o antigo.
+     */
+    public void anonimizar(String novoUsername, String senhaInutilizavel) {
+        this.nome = "Usuário";
+        this.sobrenome = "excluído";
+        this.username = novoUsername;
+        this.email = novoUsername + "@excluido.scoutplay.invalid";
+        this.senha = senhaInutilizavel;
+        this.cpf = null;
+        this.telefone = null;
+        this.dataNascimento = null;
+        this.fotoPerfil = null;
+        this.postsCurtidos.clear();
+        this.setAtivo(false);
+        this.setAliasId(java.util.UUID.randomUUID());
+    }
+
     public void curtirPost(Post post) {
         if (this.postsCurtidos.contains(post)) return;
         this.postsCurtidos.add(post);
