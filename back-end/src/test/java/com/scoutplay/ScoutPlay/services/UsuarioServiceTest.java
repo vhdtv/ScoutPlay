@@ -289,6 +289,34 @@ class UsuarioServiceTest {
         verify(detalhePerfilRepository, never()).getByUsuario(any());
     }
 
+    @Test
+    @DisplayName("Perfil informa naMinhaLista=true só para o olheiro que tem o atleta na shortlist (T17)")
+    void perfilInformaSeAtletaEstaNaMinhaLista() {
+        UUID olheiroId = UUID.randomUUID();
+        Usuario olheiro = new Usuario("Olga", "Olheira", "olga@olheiro.com", "senha", LocalDate.of(1985, 1, 1));
+        olheiro.setUsername("olga");
+        olheiro.setAliasId(olheiroId);
+        UUID outroId = UUID.randomUUID();
+        Usuario outroOlheiro = new Usuario("Otto", "Olheiro", "otto@olheiro.com", "senha", LocalDate.of(1986, 1, 1));
+        outroOlheiro.setUsername("otto");
+        outroOlheiro.setAliasId(outroId);
+
+        when(usuarioRepository.findByUsernameIgnoreCase("fabiano_teste")).thenReturn(atletaMock);
+        when(usuarioRepository.findByAliasId(olheiroId)).thenReturn(Optional.of(olheiro));
+        when(usuarioRepository.findByAliasId(outroId)).thenReturn(Optional.of(outroOlheiro));
+        when(xUsuarioTipoContaRepository.getByUsuario(atletaMock)).thenReturn(Set.of());
+        when(postRepository.findByAutorAndAtivoTrue(any(Usuario.class), any(Pageable.class)))
+            .thenReturn(new PageImpl<>(Collections.<Post>emptyList()));
+        java.util.Map<String, Object> dadosOlga = new java.util.HashMap<>();
+        dadosOlga.put("shortlist", java.util.List.of(atletaMock.getUsername()));
+        when(detalhePerfilRepository.getByUsuario(olheiro)).thenReturn(new DetalhePerfil(dadosOlga, olheiro));
+        when(detalhePerfilRepository.getByUsuario(outroOlheiro)).thenReturn(null);
+
+        assertTrue(usuarioService.buscarDadosPerfil("fabiano_teste", olheiroId).isNaMinhaLista());
+        assertFalse(usuarioService.buscarDadosPerfil("fabiano_teste", outroId).isNaMinhaLista());
+        assertFalse(usuarioService.buscarDadosPerfil("fabiano_teste").isNaMinhaLista());
+    }
+
     // ===== PATCH de perfil (T8) =====
 
     @Test

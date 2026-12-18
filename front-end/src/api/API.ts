@@ -157,6 +157,7 @@ export default class {
 			seguidores: data.seguidores ?? 0,
 			seguindo: data.seguindo ?? 0,
 			souSeguidor: data.souSeguidor ?? false,
+			naMinhaLista: data.naMinhaLista ?? false,
 		};
 	};
 	atualizarInfoPerfil = async (info: {

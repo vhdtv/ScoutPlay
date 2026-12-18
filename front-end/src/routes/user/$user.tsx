@@ -58,11 +58,16 @@ function RouteComponent() {
 	const [vinculando, setVinculando] = useState(false);
 	// situação do responsável logado com este atleta (NENHUM, PENDENTE ou ACEITO)
 	const [situacaoVinculo, setSituacaoVinculo] = useState<string | null>(null);
-	const [naShortlist, setNaShortlist] = useState(false);
+	const [naShortlist, setNaShortlist] = useState(user.naMinhaLista ?? false);
 	const [avaliacoes, setAvaliacoes] = useState<AvaliacaoDTO[]>([]);
 	const [nota, setNota] = useState(7);
 	const [comentario, setComentario] = useState("");
 	const [enviandoAvaliacao, setEnviandoAvaliacao] = useState(false);
+
+	// ao navegar de um perfil para outro o componente é reaproveitado: ressincroniza o estado
+	useEffect(() => {
+		setNaShortlist(user.naMinhaLista ?? false);
+	}, [user.naMinhaLista]);
 
 	const isAtleta = (user.tipoConta as any[])?.some(
 		(t: string) => t === "ATLETA" || t === "Atleta",
