@@ -21,7 +21,7 @@ Backend (rodar dentro de `back-end/`; o `mvnw` ainda não tem bit de execução,
 - Todos os testes: `bash ./mvnw test` (perfil `test` com H2 em memória; não precisa de Postgres).
 - Uma classe: `bash ./mvnw test -Dtest=UsuarioServiceTest`
 - Cobertura: JaCoCo gera `back-end/target/site/jacoco/index.html` na fase `test`. O CI roda `sh ./mvnw --batch-mode verify`.
-- Cucumber: hoje o `CucumberRunner` não roda no `mvn test` (a T2 traz o `CucumberTest` da branch hardening).
+- Cucumber: `CucumberTest` (`back-end/src/test/java/.../bdd/`) roda junto no `bash ./mvnw test`.
 - Subir: `bash ./mvnw spring-boot:run` (perfil `dev` é o padrão; exige Postgres e as variáveis `DB_URL`, `DB_USERNAME`, `DB_PASSWORD`, `JWT_SECRET`, ou um `application-dev.properties` local, ignorado pelo git).
 - Swagger: `http://localhost:8080/swagger-ui.html` com a aplicação no ar.
 
