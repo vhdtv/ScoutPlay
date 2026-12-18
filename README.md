@@ -1,6 +1,6 @@
 # ScoutPlay 2.0
 
-Plataforma web para aproximar atletas de futebol, olheiros e responsáveis. A versão ativa está na branch `ScoutPlay2.0`; materiais e decisões antigas preservadas ficam na branch `historico`.
+Plataforma web para aproximar atletas de futebol, olheiros e responsáveis. A versão ativa está na branch `ScoutPlay2.0`; materiais e decisões antigas preservadas ficam em [`docs/historico/`](docs/historico/README.md).
 
 > Estado atual: a aplicação possui uma base funcional para cadastro, autenticação, perfis, feed, interações, busca de atletas, shortlist, avaliações, vínculo de responsável e recuperação de senha. Antes de receber usuários reais ainda é necessário concluir a infraestrutura de produção, as migrações de banco, o armazenamento externo de mídia, observabilidade e as políticas de privacidade/moderação.
 
@@ -155,15 +155,15 @@ ScoutPlay/
 
 ## Branches e histórico
 
-- `ScoutPlay2.0`: produto atual e branch entregue no trabalho.
-- `historico`: documentação consolidada e commits antigos que ainda têm valor de consulta.
-- `main`: versão acadêmica original e branch padrão do repositório.
+- `ScoutPlay2.0`: produto atual e base de desenvolvimento.
+- `main`: versão acadêmica original (arquitetura antiga).
+- A documentação antes mantida na branch `historico` agora está em [`docs/historico/`](docs/historico/README.md): [índice das branches](docs/historico/README.md), [roadmap consolidado](docs/historico/ROADMAP.md) e [visão funcional original](docs/historico/PLANEJAMENTO_FUNCIONAL.md).
 
 Branches experimentais incorporadas ao histórico não devem ser usadas como base de desenvolvimento.
 
 ## Planejamento
 
-O trabalho pendente é acompanhado nas [Issues do repositório](https://github.com/vhdtv/ScoutPlay/issues). Consulte especialmente os itens de [build e qualidade](https://github.com/vhdtv/ScoutPlay/issues/124) e [persistência/performance](https://github.com/vhdtv/ScoutPlay/issues/125). A ordem recomendada para disponibilização pública está documentada na branch [`historico`](https://github.com/vhdtv/ScoutPlay/tree/historico/docs/historico).
+O trabalho pendente é acompanhado nas [Issues do repositório](https://github.com/vhdtv/ScoutPlay/issues). Consulte especialmente os itens de [build e qualidade](https://github.com/vhdtv/ScoutPlay/issues/124) e [persistência/performance](https://github.com/vhdtv/ScoutPlay/issues/125). O roadmap consolidado está em [`docs/historico/ROADMAP.md`](docs/historico/ROADMAP.md).
 
 ## Equipe acadêmica
 
