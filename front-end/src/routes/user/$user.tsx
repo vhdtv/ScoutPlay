@@ -88,20 +88,20 @@ function RouteComponent() {
 	}, [isAtletaMenor, user.username]);
 
 	const toggleShortlist = async () => {
-		if (naShortlist) {
-			await api.removerDaShortlist(user.username);
-			setNaShortlist(false);
-		} else {
-			try {
+		try {
+			if (naShortlist) {
+				await api.removerDaShortlist(user.username);
+				setNaShortlist(false);
+			} else {
 				await api.adicionarAShortlist(user.username);
 				setNaShortlist(true);
-			} catch (error) {
-				window.alert(
-					error instanceof Error
-						? error.message
-						: "Não foi possível adicionar à sua lista.",
-				);
 			}
+		} catch (error) {
+			window.alert(
+				error instanceof Error
+					? error.message
+					: "Não foi possível atualizar sua lista.",
+			);
 		}
 	};
 

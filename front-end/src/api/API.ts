@@ -652,10 +652,17 @@ export default class {
 	};
 
 	removerDaShortlist = async (username: string): Promise<void> => {
-		await fetch(`${this.BACKEND_ENDPOINT}/user/${username}/shortlist`, {
-			method: "DELETE",
-			credentials: "include",
-		});
+		const request = await fetch(
+			`${this.BACKEND_ENDPOINT}/user/${username}/shortlist`,
+			{
+				method: "DELETE",
+				credentials: "include",
+			},
+		);
+		await this.lerResposta<void>(
+			request,
+			"Não foi possível remover da sua lista",
+		);
 	};
 
 	obterShortlist = async (): Promise<AtletaCardDTO[]> => {
