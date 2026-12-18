@@ -30,6 +30,9 @@ public final class CamposPerfil {
         "posicao", "peDominante", "altura", "peso", "clubesAnteriores",
         "empresa", "regiao", "bio", "cep");
 
+    /** Tamanho máximo de um valor de texto (a bio é o campo mais longo). */
+    public static final int TAMANHO_MAXIMO_VALOR = 500;
+
     private CamposPerfil() {}
 
     /** Lança {@link IllegalArgumentException} (400) se a chave não puder ser editada pelo usuário. */
@@ -39,11 +42,29 @@ public final class CamposPerfil {
         }
     }
 
+    /**
+     * Lança {@link IllegalArgumentException} (400) se o valor não for texto, número ou booleano,
+     * ou se o texto passar de {@link #TAMANHO_MAXIMO_VALOR} caracteres. Listas e objetos ficam de fora
+     * para que o JSON do perfil não cresça sem controle.
+     */
+    public static void validarValor(String chave, Object valor) {
+        if (!(valor instanceof String || valor instanceof Number || valor instanceof Boolean)) {
+            throw new IllegalArgumentException("Valor inválido para o campo " + chave + ": use texto ou número");
+        }
+        if (valor instanceof String texto && texto.length() > TAMANHO_MAXIMO_VALOR) {
+            throw new IllegalArgumentException(
+                "O campo " + chave + " aceita no máximo " + TAMANHO_MAXIMO_VALOR + " caracteres");
+        }
+    }
+
     public static void validarEditaveis(Map<String, Object> dados) {
         if (dados == null || dados.isEmpty()) {
             throw new IllegalArgumentException("Informe ao menos um campo de perfil");
         }
-        dados.keySet().forEach(CamposPerfil::validarEditavel);
+        dados.forEach((chave, valor) -> {
+            validarEditavel(chave);
+            validarValor(chave, valor);
+        });
     }
 
     /**

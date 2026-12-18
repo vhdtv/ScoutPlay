@@ -205,8 +205,8 @@ export default class {
 				},
 				body: JSON.stringify({ config }),
 			});
-			const { data } = await request.json();
-			return true;
+			const json = await request.json().catch(() => ({}));
+			return request.ok && json.success !== false;
 		} catch (_e) {
 			return false;
 		}
