@@ -70,7 +70,7 @@ Ao iniciar a T1, o dev versiona este arquivo em `docs/tech-lead/plano.md`.
 - O que fazer: mover para `ia/` na raiz com README; apagar `app.py`; CSVs e notebooks em `ia/pesquisa/`.
 - Critério de aceite: `uvicorn api:app` sobe a partir de `ia/`; jar gerado sem pasta `ia`.
 
-### T12 — Limpeza de arquivos mortos  [média] [P]
+### T12 — Limpeza de arquivos mortos  [média] [P]  ✅ concluída (revisão 1, 2026-12-18)
 - O que fazer: remover `back-end/src/main/resources/static/` (front HTML legado), testes `*.java.old`, `front-end/verify-integration.cjs`, `front-end/src/api/MockAPI.ts`, args de exemplo do `.vscode/launch.json`; dar bit de execução ao `mvnw`.
 - Critério de aceite: build e testes de back e front passam; `git ls-files -s back-end/mvnw` mostra 100755.
 

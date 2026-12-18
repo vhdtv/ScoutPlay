@@ -17,12 +17,12 @@ Stack:
 - **IA**: `ia/` na raiz, fora do jar — `api.py` (FastAPI, chamado pelo backend em `app.ia.url`) com RAG via Ollama (`embeddinggemma` para embeddings, `phi3:mini` como LLM, base em `ia/base_rag.pkl`). No backend, `AIService` usa a Anthropic quando `app.anthropic.api-key` está definida e o Ollama/`api.py` caso contrário; `AIContextService` monta o contexto de atletas. Notebooks, PDF e CSVs de pesquisa ficam em `ia/pesquisa/` (não são usados em execução).
 
 ## Comandos
-Backend (rodar dentro de `back-end/`; o `mvnw` ainda não tem bit de execução, por isso `bash`):
-- Todos os testes: `bash ./mvnw test` (perfil `test` com H2 em memória; não precisa de Postgres).
-- Uma classe: `bash ./mvnw test -Dtest=UsuarioServiceTest`
+Backend (rodar dentro de `back-end/`; no Windows sem Git Bash use `mvnw.cmd`):
+- Todos os testes: `./mvnw test` (perfil `test` com H2 em memória; não precisa de Postgres).
+- Uma classe: `./mvnw test -Dtest=UsuarioServiceTest`
 - Cobertura: JaCoCo gera `back-end/target/site/jacoco/index.html` na fase `test`. O CI roda `sh ./mvnw --batch-mode verify`.
-- Cucumber: `CucumberTest` (`back-end/src/test/java/.../bdd/`) roda junto no `bash ./mvnw test`.
-- Subir: `bash ./mvnw spring-boot:run` (perfil `dev` é o padrão; exige Postgres e as variáveis `DB_URL`, `DB_USERNAME`, `DB_PASSWORD`, `JWT_SECRET`, ou um `application-dev.properties` local, ignorado pelo git).
+- Cucumber: `CucumberTest` (`back-end/src/test/java/.../bdd/`) roda junto no `./mvnw test`.
+- Subir: `./mvnw spring-boot:run` (perfil `dev` é o padrão; exige Postgres e as variáveis `DB_URL`, `DB_USERNAME`, `DB_PASSWORD`, `JWT_SECRET`, ou um `application-dev.properties` local, ignorado pelo git).
 - Swagger: `http://localhost:8080/swagger-ui.html` com a aplicação no ar.
 
 Frontend (rodar dentro de `front-end/`, Node 22):
@@ -62,7 +62,7 @@ Pacote base `com.scoutplay.ScoutPlay` em `back-end/src/main/java/`:
 - Leia os arquivos envolvidos antes de responder sobre eles ou alterá-los; responda só sobre código que você abriu. Para endpoint novo, use um controller/service/teste equivalente como modelo.
 - Por padrão, implemente as mudanças em vez de apenas sugeri-las.
 - Faça só as mudanças pedidas ou claramente necessárias. Refatoração ampla, troca de biblioteca ou renomeação de pacote: proponha e espere aprovação.
-- Toda mudança de backend vem com teste: unitário com Mockito no service; MockMvc (`ScoutPlayFunctionalTest`) ou Cucumber quando for fluxo de usuário (cadastro, login, permissão). Rode `bash ./mvnw test` e informe o resultado real.
+- Toda mudança de backend vem com teste: unitário com Mockito no service; MockMvc (`ScoutPlayFunctionalTest`) ou Cucumber quando for fluxo de usuário (cadastro, login, permissão). Rode `./mvnw test` e informe o resultado real.
 - Mudança no front roda `npm run check && npm test && npm run build` e informa o resultado.
 - Mudança de contrato da API (rota, campo, status) atualiza junto o front (`front-end/src/api/`, `front-end/src/routes/`) e, quando aplicável, `docs/guia-integracao-frontend.*` e `docs/ScoutPlay.postman_collection.json`.
 - No front, trate `success=false` exibindo `message` ao usuário.
@@ -106,7 +106,7 @@ Respostas curtas e focadas, em português. Ao concluir uma tarefa:
 Código vai em blocos com a linguagem marcada. Explicação conceitual só quando pedida.
 
 ## Critérios de qualidade
-- Compila; `bash ./mvnw test` passa; no front, `npm run check`, `npm test` e `npm run build` passam.
+- Compila; `./mvnw test` passa; no front, `npm run check`, `npm test` e `npm run build` passam.
 - Endpoint novo: segue `ApiResponse`, tem validação no DTO, autorização explícita, está coberto por teste e aparece no Swagger.
 - Nenhum segredo novo em arquivo versionado.
 - Um colega júnior da equipe entende o diff sem explicação extra.
