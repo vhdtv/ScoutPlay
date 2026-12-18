@@ -14,7 +14,7 @@ Stack:
 - **Backend** (`back-end/`): Java 17, Spring Boot 3.5, Spring Web, Spring Data JPA, Spring Security (stateless) + JWT (jjwt 0.11.5, claims `aliasUsuario`/`tiposConta`), Bean Validation, Lombok, Spring Mail, springdoc-openapi 2.9, PostgreSQL (execução normal) e H2 (testes).
 - **Testes backend**: JUnit 5, Mockito, MockMvc, Cucumber 7 (features em `back-end/src/test/resources/features`), JaCoCo.
 - **Frontend** (`front-end/`): React 19, TypeScript, Vite 7, TanStack Router/Query/Start, Tailwind 4, Biome (lint/format) e Vitest. Rotas em `front-end/src/routes/`; cliente da API em `front-end/src/api/API.ts`.
-- **IA**: `ia/` na raiz, fora do jar — `api.py` (FastAPI, chamado pelo backend em `app.ia.url`) com RAG via Ollama (`embeddinggemma` para embeddings, `phi3:mini` como LLM, base em `ia/base_rag.pkl`). No backend, `AIService` usa a Anthropic quando `app.anthropic.api-key` está definida e o Ollama/`api.py` caso contrário; `AIContextService` monta o contexto de atletas. Notebooks, PDF e CSVs de pesquisa ficam em `ia/pesquisa/` (não são usados em execução).
+- **IA**: `ia/` na raiz, fora do jar — `api.py` (FastAPI, chamado pelo backend em `app.ia.url`) com RAG via Ollama (`embeddinggemma` para embeddings, `phi3:mini` como LLM, base em `ia/base_rag.pkl`). No backend, `AIService` escolhe o provedor por `app.ia.provider` (`ollama` padrão, via `api.py`; `anthropic` só se ativado, com `ANTHROPIC_API_KEY` e `app.anthropic.model`), e com Anthropic os atletas menores vão sem nome; `AIContextService` monta o contexto de atletas. Notebooks, PDF e CSVs de pesquisa ficam em `ia/pesquisa/` (não são usados em execução).
 
 ## Comandos
 Backend (rodar dentro de `back-end/`; no Windows sem Git Bash use `mvnw.cmd`):

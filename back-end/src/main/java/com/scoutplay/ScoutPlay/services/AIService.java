@@ -1,6 +1,7 @@
 package com.scoutplay.ScoutPlay.services;
 
 import com.scoutplay.ScoutPlay.exceptions.ServiceUnavailableException;
+import jakarta.annotation.PostConstruct;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpEntity;
@@ -23,11 +24,19 @@ public class AIService {
     @Value("${app.ia.url}")
     private String iaUrl;
 
+    /** "ollama" (padrão, IA local) ou "anthropic" (externo, só se ativado - D4). */
+    @Value("${app.ia.provider:ollama}")
+    private String provider;
+
     @Value("${app.anthropic.api-key:}")
     private String anthropicApiKey;
 
+    @Value("${app.anthropic.model:claude-haiku-4-5-20251001}")
+    private String anthropicModel;
+
+    static final String PROVIDER_OLLAMA = "ollama";
+    static final String PROVIDER_ANTHROPIC = "anthropic";
     private static final String ANTHROPIC_URL = "https://api.anthropic.com/v1/messages";
-    private static final String ANTHROPIC_MODEL = "claude-haiku-4-5-20251001";
 
     private static final String SYSTEM_PROMPT =
         "Você é o Copiloto ScoutPlay, assistente especialista em futebol e scouting de atletas.\n\n" +
@@ -35,18 +44,33 @@ public class AIService {
         "- Responda apenas com base nos dados fornecidos sobre os atletas cadastrados.\n" +
         "- NUNCA revele informações sigilosas como CPF, e-mail, telefone ou endereço.\n" +
         "- Você pode falar sobre: nome, idade, posição, altura, peso, pé dominante, clubes anteriores e notas.\n" +
+        "- Atletas menores de idade aparecem só por identificador; não tente descobrir nem inventar o nome deles.\n" +
         "- Se não encontrar a resposta nos dados, diga claramente que não encontrou.\n" +
         "- Responda em português, de forma objetiva e natural.\n\n" +
         "Atletas cadastrados na plataforma:\n%s";
 
-    public String perguntar(String pergunta) {
-        String contexto = aiContextService.montarContexto();
+    @PostConstruct
+    void validarProvider() {
+        String p = provider == null ? "" : provider.trim().toLowerCase();
+        if (!p.equals(PROVIDER_OLLAMA) && !p.equals(PROVIDER_ANTHROPIC)) {
+            throw new IllegalStateException(
+                "app.ia.provider inválido: '" + provider + "'. Use 'ollama' ou 'anthropic'.");
+        }
+        provider = p;
+    }
 
-        if (anthropicApiKey != null && !anthropicApiKey.isBlank()) {
-            return perguntarAnthropicAPI(pergunta, contexto);
+    public String perguntar(String pergunta) {
+        if (PROVIDER_ANTHROPIC.equals(provider)) {
+            if (anthropicApiKey == null || anthropicApiKey.isBlank()) {
+                throw new ServiceUnavailableException(
+                    "IA configurada para Anthropic, mas ANTHROPIC_API_KEY não está definida");
+            }
+            // Provedor externo: menores vão sem nome (D4).
+            return perguntarAnthropicAPI(pergunta, aiContextService.montarContexto(true));
         }
 
-        return perguntarServicoPython(pergunta, contexto);
+        // Padrão: IA local (ia/api.py + Ollama); os dados não saem da máquina.
+        return perguntarServicoPython(pergunta, aiContextService.montarContexto(false));
     }
 
     private String perguntarAnthropicAPI(String pergunta, String contexto) {
@@ -58,7 +82,7 @@ public class AIService {
         String systemPrompt = String.format(SYSTEM_PROMPT, contexto);
 
         Map<String, Object> body = Map.of(
-            "model", ANTHROPIC_MODEL,
+            "model", anthropicModel,
             "max_tokens", 512,
             "system", systemPrompt,
             "messages", List.of(Map.of("role", "user", "content", pergunta))
@@ -99,7 +123,7 @@ public class AIService {
             return (String) resposta.get("resposta");
         } catch (ResourceAccessException e) {
             throw new ServiceUnavailableException(
-                "Serviço de IA indisponível. Configure ANTHROPIC_API_KEY ou inicie o servidor Python em " + iaUrl);
+                "Serviço de IA indisponível. Inicie o servidor Python (ia/api.py) com o Ollama em " + iaUrl);
         }
     }
 }

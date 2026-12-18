@@ -110,6 +110,18 @@ app.ia.url=${IA_URL:http://localhost:8081}
 
 Em producao, definir a variavel de ambiente `IA_URL` com o endereco do servico Python.
 
+## Provedor da IA
+
+```properties
+app.ia.provider=${IA_PROVIDER:ollama}          # ollama (padrao) ou anthropic
+app.anthropic.api-key=${ANTHROPIC_API_KEY:}
+app.anthropic.model=${ANTHROPIC_MODEL:claude-haiku-4-5-20251001}
+```
+
+- `ollama` (padrao): usa o servico Python acima; os dados ficam na maquina.
+- `anthropic`: so com `IA_PROVIDER=anthropic` e `ANTHROPIC_API_KEY`. Atletas menores de 18 anos (ou sem data de nascimento) vao sem nome, como `Atleta menor de idade #N` (decisao D4).
+- Valor diferente de `ollama`/`anthropic` impede o backend de subir.
+
 ---
 
 ## Comportamento em caso de falha

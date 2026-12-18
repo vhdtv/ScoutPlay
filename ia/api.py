@@ -20,6 +20,9 @@ import ollama
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel
 
+# Modelos do Ollama configuráveis por variável de ambiente.
+LLM_MODEL = os.environ.get("IA_LLM_MODEL", "phi3:mini")
+EMBED_MODEL = os.environ.get("IA_EMBED_MODEL", "embeddinggemma:latest")
 # Base gerada por pesquisa/nb.ipynb; pode ser trocada pela variável IA_BASE_RAG.
 BASE_RAG = os.environ.get("IA_BASE_RAG", os.path.join(os.path.dirname(__file__), "base_rag.pkl"))
 
@@ -52,7 +55,7 @@ app = FastAPI(title="Copiloto ScoutPlay", lifespan=lifespan)
 
 
 def _gerar_emb(texto: str) -> np.ndarray:
-    resp = ollama.embed(model="embeddinggemma:latest", input=[texto])
+    resp = ollama.embed(model=EMBED_MODEL, input=[texto])
     raw = resp["embeddings"][0] if isinstance(resp, dict) else resp.embeddings[0]
     return np.array(raw, dtype=float)
 
@@ -103,7 +106,7 @@ Pergunta: {body.pergunta}
 Resposta:"""
 
     try:
-        resp = ollama.chat(model="phi3:mini", messages=[{"role": "user", "content": prompt}])
+        resp = ollama.chat(model=LLM_MODEL, messages=[{"role": "user", "content": prompt}])
         texto = resp["message"]["content"] if isinstance(resp, dict) else resp.message.content
         return {"resposta": texto.strip()}
     except Exception as e:
