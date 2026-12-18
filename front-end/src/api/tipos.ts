@@ -24,6 +24,12 @@ export type UserProfileDTO = UserSummaryDTO & {
 
 export type TipoContaDTO = "ATLETA" | "RESPONSAVEL";
 
+export type ConviteResponsavelDTO = {
+	responsavel: UserSummaryDTO;
+	atletaUsername: string;
+	status: "PENDENTE" | "ACEITO" | "RECUSADO";
+};
+
 export type UserProfileDetailDTO = {
 	RESPONSAVEL?: UserSummaryDTO[];
 	PE_DOMINANTE?: string;

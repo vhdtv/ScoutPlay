@@ -70,3 +70,59 @@ describe("API de autenticação", () => {
 		expect(api.obterTipoContaUsuario()).toEqual(["OLHEIRO"]);
 	});
 });
+
+describe("API de convite de responsável", () => {
+	beforeEach(() => {
+		vi.restoreAllMocks();
+	});
+
+	it("aceita convite pela rota do atleta logado", async () => {
+		const fetchMock = vi.fn().mockResolvedValue(
+			new Response(
+				JSON.stringify({
+					success: true,
+					data: {
+						responsavel: { username: "maria_mae", nome: "Maria" },
+						atletaUsername: "joao",
+						status: "ACEITO",
+					},
+				}),
+				{ status: 200, headers: { "Content-Type": "application/json" } },
+			),
+		);
+		vi.stubGlobal("fetch", fetchMock);
+
+		const convite = await new API().responderConviteResponsavel(
+			"maria_mae",
+			"aceitar",
+		);
+
+		expect(convite.status).toBe("ACEITO");
+		expect(fetchMock.mock.calls[0][0]).toMatch(
+			/\/api\/convites-responsavel\/maria_mae\/aceitar$/,
+		);
+		expect(fetchMock.mock.calls[0][1]).toMatchObject({
+			method: "POST",
+			credentials: "include",
+		});
+	});
+
+	it("mostra a mensagem do servidor quando o convite não existe", async () => {
+		vi.stubGlobal(
+			"fetch",
+			vi.fn().mockResolvedValue(
+				new Response(
+					JSON.stringify({
+						success: false,
+						message: "Convite não encontrado",
+					}),
+					{ status: 404, headers: { "Content-Type": "application/json" } },
+				),
+			),
+		);
+
+		await expect(
+			new API().responderConviteResponsavel("outro", "aceitar"),
+		).rejects.toThrow("Convite não encontrado");
+	});
+});

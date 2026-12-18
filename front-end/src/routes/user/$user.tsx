@@ -87,13 +87,15 @@ function RouteComponent() {
 		if (vinculando) return;
 		setVinculando(true);
 		try {
-			await api.vincularComoResponsavelAConta(user.username);
-			window.alert("Vínculo de responsável registrado com sucesso.");
+			await api.convidarComoResponsavel(user.username);
+			window.alert(
+				"Convite enviado. O vínculo vale depois que o atleta aceitar.",
+			);
 		} catch (error) {
 			window.alert(
 				error instanceof Error
 					? error.message
-					: "Não foi possível registrar o vínculo.",
+					: "Não foi possível enviar o convite.",
 			);
 		} finally {
 			setVinculando(false);
@@ -251,7 +253,7 @@ function RouteComponent() {
 											disabled={vinculando}
 											className="px-4 py-2 rounded-full text-sm font-semibold border border-emerald-500 text-emerald-700 hover:bg-emerald-50 disabled:opacity-50"
 										>
-											{vinculando ? "Vinculando..." : "Sou responsável"}
+											{vinculando ? "Enviando..." : "Sou responsável"}
 										</button>
 									)}
 							</>

@@ -2,6 +2,7 @@ import { createFileRoute, redirect } from "@tanstack/react-router";
 import { useRef, useState } from "react";
 import API from "#/api/API";
 import type { UserProfileDTO } from "#/api/tipos";
+import ConvitesResponsavel from "#/components/ConvitesResponsavel";
 import Footer from "#/components/Footer";
 import { LoggedHeader } from "#/components/Header";
 import Input from "#/components/ui/Input";
@@ -25,7 +26,12 @@ export const Route = createFileRoute("/settings")({
 	},
 });
 
-type Section = "perfil" | "esportivos" | "privacidade" | "conta";
+type Section =
+	| "perfil"
+	| "esportivos"
+	| "responsavel"
+	| "privacidade"
+	| "conta";
 
 const POSICOES = [
 	"Goleiro",
@@ -48,6 +54,7 @@ const POSICOES = [
 const NAV_ITEMS: { id: Section; label: string; icon: string }[] = [
 	{ id: "perfil", label: "Perfil", icon: "person" },
 	{ id: "esportivos", label: "Dados Esportivos", icon: "sports_soccer" },
+	{ id: "responsavel", label: "Responsável", icon: "family_restroom" },
 	{ id: "privacidade", label: "Privacidade", icon: "lock" },
 	{ id: "conta", label: "Conta", icon: "manage_accounts" },
 ];
@@ -59,6 +66,13 @@ function RouteComponent() {
 	const [saved, setSaved] = useState(false);
 	const [uploadingAvatar, setUploadingAvatar] = useState(false);
 	const avatarInputRef = useRef<HTMLInputElement>(null);
+	const isAtleta = (usuario?.tipoConta ?? []).some(
+		(t: string) => t === "ATLETA" || t === "Atleta",
+	);
+	// convites de responsável só fazem sentido para atletas
+	const navItems = NAV_ITEMS.filter(
+		(item) => item.id !== "responsavel" || isAtleta,
+	);
 
 	const raw = (usuario?.detalhesPerfil ?? {}) as Record<string, any>;
 	const dp: Record<string, any> = {
@@ -134,7 +148,7 @@ function RouteComponent() {
 						<p className="text-xs font-bold uppercase text-slate-400 px-3 py-2 tracking-wide">
 							Configurações
 						</p>
-						{NAV_ITEMS.map((item) => (
+						{navItems.map((item) => (
 							<button
 								key={item.id}
 								onClick={() => setSection(item.id)}
@@ -304,6 +318,8 @@ function RouteComponent() {
 							</button>
 						</form>
 					)}
+
+					{section === "responsavel" && isAtleta && <ConvitesResponsavel />}
 
 					{section === "privacidade" && (
 						<div className="flex flex-col gap-4">

@@ -4,6 +4,7 @@ import type {
 	AvaliacaoDTO,
 	CommentDTO,
 	ConfigItemDTO,
+	ConviteResponsavelDTO,
 	MensagemDTO,
 	PostDataInputDTO,
 	PostDataOutputDTO,
@@ -210,9 +211,22 @@ export default class {
 			return false;
 		}
 	};
-	vincularComoResponsavelAConta = async (
+	// ── Responsável por convite: o vínculo só vale após o atleta aceitar ──────
+
+	private lerResposta = async <T>(
+		request: Response,
+		erro: string,
+	): Promise<T> => {
+		const json = await request.json().catch(() => ({}));
+		if (!request.ok || json.success === false) {
+			throw new Error(json.message ?? erro);
+		}
+		return json.data as T;
+	};
+
+	convidarComoResponsavel = async (
 		nomeUsuario: string,
-	): Promise<boolean> => {
+	): Promise<ConviteResponsavelDTO> => {
 		const request = await fetch(
 			`${this.BACKEND_ENDPOINT}/user/${nomeUsuario}/responsavel`,
 			{
@@ -220,11 +234,33 @@ export default class {
 				credentials: "include",
 			},
 		);
-		if (!request.ok) {
-			const json = await request.json().catch(() => ({}));
-			throw new Error(json.message ?? "Não foi possível vincular o atleta");
-		}
-		return true;
+		return this.lerResposta(request, "Não foi possível enviar o convite");
+	};
+
+	listarConvitesResponsavel = async (): Promise<ConviteResponsavelDTO[]> => {
+		const request = await fetch(
+			`${this.BACKEND_ENDPOINT}/convites-responsavel`,
+			{ credentials: "include" },
+		);
+		const data = await this.lerResposta<ConviteResponsavelDTO[] | null>(
+			request,
+			"Não foi possível carregar os convites",
+		);
+		return data ?? [];
+	};
+
+	responderConviteResponsavel = async (
+		responsavelUsername: string,
+		resposta: "aceitar" | "recusar",
+	): Promise<ConviteResponsavelDTO> => {
+		const request = await fetch(
+			`${this.BACKEND_ENDPOINT}/convites-responsavel/${responsavelUsername}/${resposta}`,
+			{
+				method: "POST",
+				credentials: "include",
+			},
+		);
+		return this.lerResposta(request, "Não foi possível responder o convite");
 	};
 	criarPost = async ({
 		titulo,

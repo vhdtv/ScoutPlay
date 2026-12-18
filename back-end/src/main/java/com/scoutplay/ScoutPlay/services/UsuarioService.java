@@ -99,41 +99,6 @@ public class UsuarioService {
     }
     
     @Transactional
-    public DetalhePerfil vincularResponsavel(Usuario atleta, Usuario responsavel) {
-        if (!tipoContaService.verificarTipoConta(atleta, TipoConta.ATLETA)) {
-            throw new ConflictException("A conta informada não é de atleta");
-        }
-        if (!tipoContaService.verificarTipoConta(responsavel, TipoConta.RESPONSAVEL)) {
-            throw new ConflictException("A conta autenticada não é de responsável");
-        }
-        Integer idade = atleta.obterIdade();
-        if (idade == null || idade >= 18) {
-            throw new ConflictException("Vínculo de responsável é permitido somente para atleta menor de idade");
-        }
-        DetalhePerfil detalhe = detalhePerfilRepository.getByUsuario(atleta);
-        if (detalhe != null && detalhe.getData() != null) {
-            Object existente = detalhe.getData().get("RESPONSAVEL");
-            if (existente != null && !existente.toString().equals(responsavel.getAliasId().toString())) {
-                throw new ConflictException("O atleta já possui responsável vinculado");
-            }
-        }
-        Map<String, Object> info = new HashMap<>();
-        info.put("RESPONSAVEL", responsavel.getAliasId().toString());
-        info.put("RESPONSAVEL_PENDENTE", false);
-        return detalhePerfilService.adicionarInformacao(info, atleta);
-    }
-
-    @Transactional
-    public DetalhePerfil vincularResponsavel(UUID responsavelId, String atletaUsername) {
-        Usuario responsavel = buscarPor(responsavelId);
-        Usuario atleta = usuarioRepository.findByUsernameIgnoreCase(atletaUsername);
-        if (responsavel == null || atleta == null) {
-            throw new ResourceNotFoundException("Usuário não encontrado");
-        }
-        return vincularResponsavel(atleta, responsavel);
-    }
-    
-    @Transactional
     public void desvincularResponsavel(Usuario responsavel, Usuario atleta) {
         if(!tipoContaService.verificarTipoConta(atleta, TipoConta.ATLETA)) throw new ConflictException("A conta informada não é do tipo válido (Tipo A)");
         Map<String, Object> detalhePerfilDoAtleta = detalhePerfilRepository.getByUsuario(atleta).getData();

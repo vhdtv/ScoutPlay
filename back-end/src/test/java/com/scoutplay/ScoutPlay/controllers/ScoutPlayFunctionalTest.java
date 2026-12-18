@@ -211,24 +211,85 @@ class ScoutPlayFunctionalTest {
     }
 
     @Test
-    void responsavelPodeVincularAtletaMenorSemExporIdentificadorPrivado() throws Exception {
+    void vinculoDeResponsavelSoValeDepoisQueOAtletaAceitaOConvite() throws Exception {
         String suffix = UUID.randomUUID().toString().substring(0, 8);
         MvcResult menor = cadastrar(
             "menor." + suffix + "@scoutplay.test", "ATLETA", "2012-07-07", "723" + digits(suffix));
-        String username = objectMapper.readTree(menor.getResponse().getContentAsString())
-            .path("data").path("username").asText();
-        Cookie responsavelCookie = cadastrar(
-            "responsavel." + suffix + "@scoutplay.test", "RESPONSAVEL", "1980-08-08", "823" + digits(suffix))
+        Cookie menorCookie = menor.getResponse().getCookie("access_token");
+        String menorUsername = username(menor);
+        Cookie outroAtletaCookie = cadastrar(
+            "outro.menor." + suffix + "@scoutplay.test", "ATLETA", "2011-06-06", "733" + digits(suffix))
             .getResponse().getCookie("access_token");
+        MvcResult responsavel = cadastrar(
+            "responsavel." + suffix + "@scoutplay.test", "RESPONSAVEL", "1980-08-08", "823" + digits(suffix));
+        Cookie responsavelCookie = responsavel.getResponse().getCookie("access_token");
+        String responsavelUsername = username(responsavel);
 
-        mvc.perform(post("/api/user/{username}/responsavel", username).cookie(responsavelCookie))
-            .andExpect(status().isOk())
-            .andExpect(jsonPath("$.data.data.RESPONSAVEL_PENDENTE").value(false));
+        // atleta não pode criar convite de responsável
+        mvc.perform(post("/api/user/{username}/responsavel", menorUsername).cookie(outroAtletaCookie))
+            .andExpect(status().isForbidden());
 
-        mvc.perform(get("/api/user").param("user", username))
+        // convite fica pendente e ainda não vincula
+        mvc.perform(post("/api/user/{username}/responsavel", menorUsername).cookie(responsavelCookie))
             .andExpect(status().isOk())
+            .andExpect(jsonPath("$.data.status").value("PENDENTE"))
+            .andExpect(jsonPath("$.data.responsavel.username").value(responsavelUsername));
+        mvc.perform(get("/api/user").param("user", menorUsername))
+            .andExpect(jsonPath("$.data.detalhesPerfil.possuiResponsavel").value(false))
+            .andExpect(jsonPath("$.data.detalhesPerfil.CONVITES_RESPONSAVEL").doesNotExist());
+
+        // outro atleta não vê nem aceita o convite alheio
+        mvc.perform(get("/api/convites-responsavel").cookie(outroAtletaCookie))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.data.length()").value(0));
+        mvc.perform(post("/api/convites-responsavel/{responsavel}/aceitar", responsavelUsername)
+                .cookie(outroAtletaCookie))
+            .andExpect(status().isNotFound());
+        mvc.perform(get("/api/user").param("user", menorUsername))
+            .andExpect(jsonPath("$.data.detalhesPerfil.possuiResponsavel").value(false));
+
+        // o atleta convidado vê e aceita
+        mvc.perform(get("/api/convites-responsavel").cookie(menorCookie))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.data[0].responsavel.username").value(responsavelUsername))
+            .andExpect(jsonPath("$.data[0].status").value("PENDENTE"));
+        mvc.perform(post("/api/convites-responsavel/{responsavel}/aceitar", responsavelUsername)
+                .cookie(menorCookie))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.data.status").value("ACEITO"));
+        mvc.perform(get("/api/user").param("user", menorUsername))
             .andExpect(jsonPath("$.data.detalhesPerfil.RESPONSAVEL").doesNotExist())
             .andExpect(jsonPath("$.data.detalhesPerfil.possuiResponsavel").value(true));
+        mvc.perform(get("/api/convites-responsavel").cookie(menorCookie))
+            .andExpect(jsonPath("$.data.length()").value(0));
+    }
+
+    @Test
+    void recusarConviteDeResponsavelNaoVincula() throws Exception {
+        String suffix = UUID.randomUUID().toString().substring(0, 8);
+        MvcResult menor = cadastrar(
+            "recusa." + suffix + "@scoutplay.test", "ATLETA", "2012-03-03", "743" + digits(suffix));
+        Cookie menorCookie = menor.getResponse().getCookie("access_token");
+        String menorUsername = username(menor);
+        MvcResult responsavel = cadastrar(
+            "resp.recusa." + suffix + "@scoutplay.test", "RESPONSAVEL", "1981-04-04", "843" + digits(suffix));
+        Cookie responsavelCookie = responsavel.getResponse().getCookie("access_token");
+        String responsavelUsername = username(responsavel);
+
+        mvc.perform(post("/api/user/{username}/responsavel", menorUsername).cookie(responsavelCookie))
+            .andExpect(status().isOk());
+        mvc.perform(post("/api/convites-responsavel/{responsavel}/recusar", responsavelUsername)
+                .cookie(menorCookie))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.data.status").value("RECUSADO"));
+
+        mvc.perform(get("/api/user").param("user", menorUsername))
+            .andExpect(jsonPath("$.data.detalhesPerfil.possuiResponsavel").value(false));
+        mvc.perform(get("/api/convites-responsavel").cookie(menorCookie))
+            .andExpect(jsonPath("$.data.length()").value(0));
+        mvc.perform(post("/api/convites-responsavel/{responsavel}/aceitar", responsavelUsername)
+                .cookie(menorCookie))
+            .andExpect(status().isNotFound());
     }
 
     @Test
@@ -339,6 +400,11 @@ class ScoutPlayFunctionalTest {
 
     private static final java.util.concurrent.atomic.AtomicInteger CONTADOR_IP =
         new java.util.concurrent.atomic.AtomicInteger();
+
+    private String username(MvcResult cadastro) throws Exception {
+        return objectMapper.readTree(cadastro.getResponse().getContentAsString())
+            .path("data").path("username").asText();
+    }
 
     private String json(String... values) throws Exception {
         java.util.Map<String, String> body = new java.util.LinkedHashMap<>();
