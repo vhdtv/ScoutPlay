@@ -13,7 +13,7 @@ Modelo de usuário: uma entidade `Usuario` com um ou mais tipos de conta (`TipoC
 Stack:
 - **Backend** (`back-end/`): Java 17, Spring Boot 3.5, Spring Web, Spring Data JPA, Spring Security (stateless) + JWT (jjwt 0.11.5, claims `aliasUsuario`/`tiposConta`), Bean Validation, Lombok, Spring Mail, springdoc-openapi 2.9, PostgreSQL (execução normal) e H2 (testes).
 - **Testes backend**: JUnit 5, Mockito, MockMvc, Cucumber 7 (features em `back-end/src/test/resources/features`), JaCoCo.
-- **Frontend** (`front-end/`): React 19, TypeScript, Vite 7, TanStack Router/Query/Start, Tailwind 4, Radix, Zod, Biome (lint/format) e Vitest. Rotas em `front-end/src/routes/`; cliente da API em `front-end/src/api/API.ts`.
+- **Frontend** (`front-end/`): React 19, TypeScript, Vite 7, TanStack Router/Query/Start, Tailwind 4, Biome (lint/format) e Vitest. Rotas em `front-end/src/routes/`; cliente da API em `front-end/src/api/API.ts`.
 - **IA**: `back-end/src/main/resources/ia/` — `api.py` (FastAPI, chamado pelo backend em `app.ia.url`) com RAG via Ollama (`embeddinggemma` para embeddings, `phi3:mini` como LLM, base em `notebook/base_rag.pkl`). No backend, `AIService` usa a Anthropic quando `app.anthropic.api-key` está definida e o Ollama/`api.py` caso contrário; `AIContextService` monta o contexto de atletas. `app.py` (Streamlit), notebooks e CSVs são legado de pesquisa (a T11 move a IA para `ia/` na raiz).
 
 ## Comandos
