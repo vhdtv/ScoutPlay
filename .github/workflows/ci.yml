@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [ScoutPlay2.0, historico]
+    branches: [ScoutPlay2.0]
   pull_request:
     branches: [ScoutPlay2.0]
 
