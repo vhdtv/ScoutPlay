@@ -522,7 +522,7 @@ Deve aparecer `phi3:mini` e `embeddinggemma:latest`. Se não aparecer, volte na 
 
 Abra uma **nova janela** do Prompt de Comando e rode:
 ```bash
-cd ScoutPlay/back-end/src/main/resources/ia
+cd ScoutPlay/ia
 pip install -r requirements.txt
 ```
 
