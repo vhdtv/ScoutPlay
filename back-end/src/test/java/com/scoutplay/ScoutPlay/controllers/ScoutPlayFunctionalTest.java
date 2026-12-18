@@ -483,6 +483,14 @@ class ScoutPlayFunctionalTest {
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.data.nome").value("Novo"))
             .andExpect(jsonPath("$.data.sobrenome").value("Funcional"));
+
+        // usuário sem sobrenome: o front envia "" e o salvamento não pode falhar
+        mvc.perform(patch("/api/user/info").cookie(cookieAcesso)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(json("nome", "Novo", "sobrenome", "", "username", username)))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.data.sobrenome").value(""))
+            .andExpect(jsonPath("$.data.username").value(username));
     }
 
     private MvcResult cadastrar(String email, String tipo, String nascimento, String cpfPrefix) throws Exception {

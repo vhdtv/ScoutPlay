@@ -23,8 +23,8 @@ public class UserInfoInputDTO {
     @Pattern(regexp = NAO_VAZIO, message = "O nome não pode ficar em branco")
     private String nome;
 
+    /** Pode ser vazio: o cadastro também aceita usuário sem sobrenome. */
     @Size(max = 80, message = "O sobrenome aceita no máximo 80 caracteres")
-    @Pattern(regexp = NAO_VAZIO, message = "O sobrenome não pode ficar em branco")
     private String sobrenome;
 
     @Size(max = 80, message = "O nome de usuário aceita no máximo 80 caracteres")
