@@ -10,9 +10,7 @@
             "request": "launch",
             "mainClass": "com.scoutplay.ScoutPlay.ScoutPlayApplication",
             "projectName": "ScoutPlay",
-            "cwd": "${workspaceFolder}/back-end",
-            "args": ["--my-app-argument"],
-            "vmArgs": ["-Dmy.system.property=true"]
+            "cwd": "${workspaceFolder}/back-end"
         },
         {
             "type": "node",
