@@ -1,11 +1,12 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import API from "#/api/API";
-import type { AtletaCardDTO } from "#/api/tipos";
+import type { AtletaCardDTO, ConviteResponsavelDTO } from "#/api/tipos";
 import { exigirSessao } from "#/auth/sessao";
 import Footer from "#/components/Footer";
 import { LoggedHeader } from "#/components/Header";
 import { BACKEND_ENDPOINT } from "#/components/variables";
+import { atletaEhMenor, botaoConvite } from "#/utils/conviteResponsavel";
 
 const api = new API();
 
@@ -30,11 +31,67 @@ const POSICOES = [
 	"Centroavante",
 ];
 
+// Botão "Convidar" do responsável (D7): só aparece para atleta menor de idade.
+function ConviteButton({ username }: { username: string }) {
+	const [situacao, setSituacao] = useState<
+		ConviteResponsavelDTO["status"] | null
+	>(null);
+	const [enviando, setEnviando] = useState(false);
+	const [erro, setErro] = useState("");
+
+	useEffect(() => {
+		api
+			.situacaoResponsavel(username)
+			.then((c) => setSituacao(c.status))
+			.catch((e: Error) => {
+				setSituacao("NENHUM");
+				setErro(e.message);
+			});
+	}, [username]);
+
+	const convidar = async () => {
+		setEnviando(true);
+		setErro("");
+		try {
+			const c = await api.convidarComoResponsavel(username);
+			setSituacao(c.status);
+		} catch (e) {
+			setErro((e as Error).message);
+		}
+		setEnviando(false);
+	};
+
+	const botao = botaoConvite(situacao);
+	return (
+		<div className="flex flex-col gap-1">
+			<button
+				type="button"
+				onClick={convidar}
+				disabled={!botao.podeConvidar || enviando}
+				className="flex items-center justify-center gap-1.5 w-full py-1.5 border border-sky-600 text-sky-700 hover:bg-sky-50 disabled:opacity-60 disabled:cursor-default rounded-full text-xs font-semibold transition cursor-pointer"
+			>
+				<span
+					className="material-symbols-outlined"
+					style={{ fontSize: "1rem" }}
+				>
+					person_add
+				</span>
+				{enviando ? "Enviando..." : botao.texto}
+			</button>
+			{erro && <p className="text-xs text-red-600">{erro}</p>}
+		</div>
+	);
+}
+
 function AtletaCard({
 	atleta,
+	podeAdicionarALista,
+	podeConvidar,
 	onShortlist,
 }: {
 	atleta: AtletaCardDTO;
+	podeAdicionarALista: boolean;
+	podeConvidar: boolean;
 	onShortlist: (u: string) => void;
 }) {
 	return (
@@ -89,18 +146,24 @@ function AtletaCard({
 					Clubes: {atleta.clubesAnteriores}
 				</p>
 			)}
-			<button
-				onClick={() => onShortlist(atleta.username)}
-				className="flex items-center justify-center gap-1.5 w-full py-1.5 border border-amber-400 text-amber-600 hover:bg-amber-50 rounded-full text-xs font-semibold transition cursor-pointer"
-			>
-				<span
-					className="material-symbols-outlined"
-					style={{ fontSize: "1rem" }}
+			{podeConvidar && atletaEhMenor(atleta.idade) && (
+				<ConviteButton username={atleta.username} />
+			)}
+			{podeAdicionarALista && (
+				<button
+					type="button"
+					onClick={() => onShortlist(atleta.username)}
+					className="flex items-center justify-center gap-1.5 w-full py-1.5 border border-amber-400 text-amber-600 hover:bg-amber-50 rounded-full text-xs font-semibold transition cursor-pointer"
 				>
-					bookmark_add
-				</span>
-				Minha Lista
-			</button>
+					<span
+						className="material-symbols-outlined"
+						style={{ fontSize: "1rem" }}
+					>
+						bookmark_add
+					</span>
+					Minha Lista
+				</button>
+			)}
 		</div>
 	);
 }
@@ -114,9 +177,19 @@ function AtletasPage() {
 	const [loading, setLoading] = useState(false);
 	const [searched, setSearched] = useState(false);
 	const [hasMore, setHasMore] = useState(false);
+	const [erro, setErro] = useState("");
+	// Olheiro adiciona à Minha Lista; responsável convida atleta menor (D7).
+	const [isOlheiro, setIsOlheiro] = useState(false);
+	const [isResponsavel, setIsResponsavel] = useState(false);
+
+	useEffect(() => {
+		setIsOlheiro(api.isOlheiro());
+		setIsResponsavel(api.isResponsavel());
+	}, []);
 
 	const buscar = async (p = 0) => {
 		setLoading(true);
+		setErro("");
 		try {
 			const res = await api.buscarAtletas({
 				nome: nome || undefined,
@@ -129,7 +202,9 @@ function AtletasPage() {
 			setHasMore(res.length === 12);
 			setPage(p);
 			setSearched(true);
-		} catch {}
+		} catch (e) {
+			setErro((e as Error).message);
+		}
 		setLoading(false);
 	};
 
@@ -183,6 +258,12 @@ function AtletasPage() {
 					</button>
 				</div>
 
+				{erro && (
+					<p className="mb-4 text-sm text-red-600 bg-red-50 rounded-lg px-3 py-2">
+						{erro}
+					</p>
+				)}
+
 				{!searched && !loading && (
 					<div className="flex items-center justify-center h-48 text-slate-400 text-sm">
 						Use os filtros acima para encontrar atletas.
@@ -200,6 +281,8 @@ function AtletasPage() {
 						<AtletaCard
 							key={a.username}
 							atleta={a}
+							podeAdicionarALista={isOlheiro}
+							podeConvidar={isResponsavel}
 							onShortlist={handleShortlist}
 						/>
 					))}

@@ -693,8 +693,11 @@ export default class {
 		if (params.nome) url.searchParams.set("nome", params.nome);
 		if (params.page != null) url.searchParams.set("page", String(params.page));
 		const request = await fetch(url.toString(), { credentials: "include" });
-		const { data } = await request.json();
-		return (data ?? []) as AtletaCardDTO[];
+		const data = await this.lerResposta<AtletaCardDTO[] | null>(
+			request,
+			"Não foi possível buscar atletas",
+		);
+		return data ?? [];
 	};
 
 	// ── Local storage ─────────────────────────────────────────────────────────
