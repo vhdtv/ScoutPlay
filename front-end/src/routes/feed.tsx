@@ -1,6 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import {
 	type ChangeEvent,
+	type FormEvent,
 	type MouseEvent,
 	useEffect,
 	useMemo,
@@ -71,7 +72,8 @@ const MENSAGEM_BOAS_VINDAS: MensagemDTO = {
 };
 
 function AIChatComponent() {
-	const [aberto, setAberto] = useState(true);
+	// começa fechado para não cobrir o feed; abre pelo botão flutuante
+	const [aberto, setAberto] = useState(false);
 	const [mensagens, definirMensagens] = useState<MensagemDTO[]>([
 		MENSAGEM_BOAS_VINDAS,
 	]);
@@ -415,21 +417,45 @@ function DialogPostCreateComponent({
 	onPostCreated: () => void;
 }) {
 	const [mediaPreview, setMediaPreview] = useState("");
+	const [erro, setErro] = useState("");
+	const [publicando, setPublicando] = useState(false);
 
-	const criarPost = async (form: FormData) => {
-		const titulo = form.get("titulo")?.toString();
-		if (!titulo) return;
-		const arquivo = form.get("media") as File;
-		if (!arquivo || arquivo.size === 0) return;
+	// onSubmit (e não action) para o formulário não ser limpo quando há erro
+	const criarPost = async (e: FormEvent<HTMLFormElement>) => {
+		e.preventDefault();
+		if (publicando) return;
+		const form = new FormData(e.currentTarget);
+		const arquivo = form.get("media") as File | null;
+		if (!arquivo || arquivo.size === 0) {
+			setErro("Selecione uma foto ou vídeo para publicar.");
+			return;
+		}
+		const titulo = form.get("titulo")?.toString().trim();
+		if (!titulo) {
+			setErro("Informe um título para a publicação.");
+			return;
+		}
 		const descricao = form.get("descricao")?.toString() ?? "";
-		const result = await api.criarPost({ arquivo, titulo, descricao });
-		if (!result) return;
-		onClose();
-		onPostCreated();
+		setErro("");
+		setPublicando(true);
+		try {
+			await api.criarPost({ arquivo, titulo, descricao });
+			onClose();
+			onPostCreated();
+		} catch (ex) {
+			setErro(
+				ex instanceof Error && ex.message
+					? ex.message
+					: "Não foi possível publicar.",
+			);
+		} finally {
+			setPublicando(false);
+		}
 	};
 
 	const previewMedia = ({ target }: ChangeEvent<HTMLInputElement>) => {
 		if (!target.files?.length) return;
+		setErro("");
 		setMediaPreview(URL.createObjectURL(target.files[0]));
 	};
 
@@ -439,7 +465,8 @@ function DialogPostCreateComponent({
 			className="fixed flex items-center justify-center top-0 start-0 end-0 bottom-0 z-50 bg-slate-900/60 backdrop-blur-sm"
 		>
 			<form
-				action={criarPost}
+				onSubmit={criarPost}
+				noValidate
 				onClick={(e) => e.stopPropagation()}
 				className="h-128 flex gap-2 w-full max-w-256 bg-white rounded-2xl overflow-hidden mx-4 shadow-2xl"
 			>
@@ -475,11 +502,17 @@ function DialogPostCreateComponent({
 					<h2 className="font-bold text-slate-800 text-lg">Nova publicação</h2>
 					<Input fieldName="titulo" label="Título" />
 					<Input fieldName="descricao" label="Descrição" />
+					{erro && (
+						<p role="alert" className="text-red-600 text-sm">
+							{erro}
+						</p>
+					)}
 					<button
 						type="submit"
-						className="self-start px-6 py-2 rounded-full bg-sky-600 hover:bg-sky-700 text-white text-sm font-semibold cursor-pointer transition"
+						disabled={publicando}
+						className="self-start px-6 py-2 rounded-full bg-sky-600 hover:bg-sky-700 disabled:opacity-60 text-white text-sm font-semibold cursor-pointer transition"
 					>
-						Publicar
+						{publicando ? "Publicando..." : "Publicar"}
 					</button>
 				</div>
 			</form>
