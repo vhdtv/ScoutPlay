@@ -167,7 +167,7 @@ public class UserController {
             @Valid @RequestBody AvaliacaoInputDTO body) {
         UUID olheiroId = SecurityUtils.usuarioLogadoId();
         Usuario olheiro = usuarioService.buscarPor(olheiroId);
-        Avaliacao avaliacao = avaliacaoService.criar(olheiro, username, body.getNota(), body.getComentario());
+        Avaliacao avaliacao = avaliacaoService.avaliar(olheiro, username, body.getNota(), body.getComentario());
         return ResponseEntity.ok(ApiResponse.success(toAvaliacaoDTO(avaliacao)));
     }
 

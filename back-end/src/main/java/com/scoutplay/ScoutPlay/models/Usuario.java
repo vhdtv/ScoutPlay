@@ -94,6 +94,11 @@ public class Usuario extends TabelaBase {
         return Period.between(this.dataNascimento, LocalDate.now()).getYears();
     }
     
+    /** Compara pelo aliasId (o id interno não tem getter). Sem aliasId, nunca é o mesmo. */
+    public boolean ehOMesmoQue(Usuario outro) {
+        return outro != null && this.getAliasId() != null && this.getAliasId().equals(outro.getAliasId());
+    }
+
     public String getNomeCompleto() {
         return (this.getNome() + " " + (this.getSobrenome() == null ? "" : this.getSobrenome())).trim();
     }

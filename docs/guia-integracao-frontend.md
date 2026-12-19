@@ -89,6 +89,8 @@ Chaves aceitas em `PATCH /api/user` e `/api/profile-detail` (`CamposPerfil`): `p
 | POST | `/api/user/{username}/avaliar` | `OLHEIRO` | `{ "nota": 8, "comentario": "..." }` (nota 1–10) | `AvaliacaoOutputDTO` |
 | GET | `/api/user/{username}/avaliacoes` | Público | — | lista de `AvaliacaoOutputDTO` |
 
+Avaliar: só contas de atleta e nunca a si mesmo (senão `409`); atleta inexistente `404`. Cada olheiro tem uma avaliação por atleta: avaliar de novo atualiza nota e comentário da mesma avaliação (mesmo `id`).
+
 ### 4.4 Shortlist do olheiro
 
 | Método | Rota | Acesso | Resposta (`data`) |
@@ -96,6 +98,8 @@ Chaves aceitas em `PATCH /api/user` e `/api/profile-detail` (`CamposPerfil`): `p
 | GET | `/api/shortlist` | `OLHEIRO` | lista de `AtletaCardDTO` |
 | POST | `/api/user/{username}/shortlist` | `OLHEIRO` | `null` |
 | DELETE | `/api/user/{username}/shortlist` | `OLHEIRO` | `null` |
+
+Adicionar à lista: só contas de atleta e nunca a si mesmo (senão `409`); atleta inexistente `404`.
 
 ### 4.5 Responsável por convite (D3)
 

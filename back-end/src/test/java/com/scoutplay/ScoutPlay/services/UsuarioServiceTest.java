@@ -266,6 +266,29 @@ class UsuarioServiceTest {
         assertFalse(dono.containsKey("RESPONSAVEL"));
     }
 
+    // ===== Shortlist (T18) =====
+
+    @Test
+    @DisplayName("Shortlist recusa conta que não é de atleta e o próprio olheiro (409, nada gravado)")
+    void shortlistSoAceitaOutroAtleta() {
+        UUID olheiroId = UUID.randomUUID();
+        Usuario olheiro = new Usuario("Olga", "Olheira", "olga@olheiro.com", "senha", LocalDate.of(1985, 1, 1));
+        olheiro.setUsername("olga");
+        olheiro.setAliasId(olheiroId);
+        Usuario outroOlheiro = new Usuario("Otto", "Olheiro", "otto@olheiro.com", "senha", LocalDate.of(1986, 1, 1));
+        outroOlheiro.setUsername("otto");
+        outroOlheiro.setAliasId(UUID.randomUUID());
+        when(usuarioRepository.findByAliasId(olheiroId)).thenReturn(Optional.of(olheiro));
+        when(usuarioRepository.findByUsernameIgnoreCase("olga")).thenReturn(olheiro);
+        when(usuarioRepository.findByUsernameIgnoreCase("otto")).thenReturn(outroOlheiro);
+        when(tipoContaService.verificarTipoConta(outroOlheiro, TipoConta.ATLETA)).thenReturn(false);
+
+        assertThrows(ConflictException.class, () -> usuarioService.adicionarAShortlist(olheiroId, "olga"));
+        assertThrows(ConflictException.class, () -> usuarioService.adicionarAShortlist(olheiroId, "otto"));
+        verifyNoInteractions(detalhePerfilService);
+        verify(detalhePerfilRepository, never()).getByUsuario(any());
+    }
+
     // ===== PATCH de perfil (T8) =====
 
     @Test

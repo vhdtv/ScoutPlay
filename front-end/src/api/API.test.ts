@@ -255,3 +255,49 @@ describe("API de exclusão de conta", () => {
 		expect(api.obterDadosUsuarioNoNavegador()).toBe("ana_silva");
 	});
 });
+
+describe("API de avaliação e lista do olheiro", () => {
+	beforeEach(() => {
+		vi.restoreAllMocks();
+	});
+
+	it("mostra a mensagem do servidor quando a avaliação é recusada", async () => {
+		vi.stubGlobal(
+			"fetch",
+			vi.fn().mockResolvedValue(
+				new Response(
+					JSON.stringify({
+						success: false,
+						message: "Só é possível avaliar contas de atleta",
+					}),
+					{ status: 409, headers: { "Content-Type": "application/json" } },
+				),
+			),
+		);
+
+		const api = new API();
+		await expect(api.avaliarAtleta("outro_olheiro", 7)).rejects.toThrow(
+			"Só é possível avaliar contas de atleta",
+		);
+	});
+
+	it("mostra a mensagem do servidor quando a lista recusa a conta", async () => {
+		vi.stubGlobal(
+			"fetch",
+			vi.fn().mockResolvedValue(
+				new Response(
+					JSON.stringify({
+						success: false,
+						message: "Só é possível adicionar contas de atleta à sua lista",
+					}),
+					{ status: 409, headers: { "Content-Type": "application/json" } },
+				),
+			),
+		);
+
+		const api = new API();
+		await expect(api.adicionarAShortlist("outro_olheiro")).rejects.toThrow(
+			"Só é possível adicionar contas de atleta à sua lista",
+		);
+	});
+});

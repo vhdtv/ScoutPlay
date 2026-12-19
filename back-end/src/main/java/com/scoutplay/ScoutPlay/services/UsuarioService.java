@@ -357,6 +357,14 @@ public class UsuarioService {
     @Transactional
     public void adicionarAShortlist(UUID olheiroId, String atletaUsername) {
         Usuario olheiro = buscarPor(olheiroId);
+        Usuario atleta = usuarioRepository.findByUsernameIgnoreCase(atletaUsername);
+        if (atleta == null) throw new ResourceNotFoundException("Atleta não encontrado");
+        if (atleta.ehOMesmoQue(olheiro)) {
+            throw new ConflictException("Você não pode adicionar a si mesmo à sua lista");
+        }
+        if (!tipoContaService.verificarTipoConta(atleta, TipoConta.ATLETA)) {
+            throw new ConflictException("Só é possível adicionar contas de atleta à sua lista");
+        }
         DetalhePerfil dp = detalhePerfilRepository.getByUsuario(olheiro);
         List<String> lista;
         if (dp == null || dp.getData() == null) {
@@ -364,7 +372,7 @@ public class UsuarioService {
         } else {
             lista = shortlistDe(dp);
         }
-        if (!lista.contains(atletaUsername)) lista.add(atletaUsername);
+        if (!lista.contains(atleta.getUsername())) lista.add(atleta.getUsername());
         Map<String, Object> update = new HashMap<>();
         update.put("shortlist", lista);
         adicionarInformacao(update, olheiro);

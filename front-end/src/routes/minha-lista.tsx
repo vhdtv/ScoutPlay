@@ -102,8 +102,16 @@ function MinhaListaPage() {
 	const [lista, setLista] = useState<AtletaCardDTO[]>(initial);
 
 	const remover = async (username: string) => {
-		await api.removerDaShortlist(username);
-		setLista((prev) => prev.filter((a) => a.username !== username));
+		try {
+			await api.removerDaShortlist(username);
+			setLista((prev) => prev.filter((a) => a.username !== username));
+		} catch (error) {
+			window.alert(
+				error instanceof Error
+					? error.message
+					: "Não foi possível remover da sua lista.",
+			);
+		}
 	};
 
 	return (

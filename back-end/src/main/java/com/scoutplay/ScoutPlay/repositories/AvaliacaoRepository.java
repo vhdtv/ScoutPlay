@@ -14,4 +14,5 @@ public interface AvaliacaoRepository extends JpaRepository<Avaliacao, Integer> {
     Page<Avaliacao> findByAtleta(Usuario atleta, Pageable pageable);
     List<Avaliacao> findByAtleta(Usuario atleta);
     Optional<Avaliacao> findByAliasId(UUID aliasId);
+    Optional<Avaliacao> findFirstByAtletaAndOlheiroOrderByIdAsc(Usuario atleta, Usuario olheiro);
 }

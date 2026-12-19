@@ -163,6 +163,78 @@ class AutorizacaoFunctionalTest {
             .andExpect(jsonPath("$.data.length()").value(0));
     }
 
+    // ── Regras de avaliação e lista (T18 / D6) ───────────────────────────────
+
+    @Test
+    void olheiroNaoAvaliaNemListaOlheiroOuASiMesmo() throws Exception {
+        Usuario olheiro = cadastrar("OLHEIRO", "1985-01-01");
+        Usuario outroOlheiro = cadastrar("OLHEIRO", "1986-01-01");
+
+        for (Usuario alvo : new Usuario[] { outroOlheiro, olheiro }) {
+            mvc.perform(post("/api/user/{u}/avaliar", alvo.username).cookie(olheiro.cookie)
+                    .contentType(MediaType.APPLICATION_JSON).content(AVALIACAO))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.success").value(false));
+            mvc.perform(post("/api/user/{u}/shortlist", alvo.username).cookie(olheiro.cookie))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.success").value(false));
+            mvc.perform(get("/api/user/{u}/avaliacoes", alvo.username))
+                .andExpect(jsonPath("$.data.length()").value(0));
+        }
+        mvc.perform(get("/api/shortlist").cookie(olheiro.cookie))
+            .andExpect(jsonPath("$.data.length()").value(0));
+    }
+
+    @Test
+    void segundaAvaliacaoDoMesmoOlheiroAtualizaAPrimeira() throws Exception {
+        Usuario atleta = cadastrar("ATLETA", "2003-03-03");
+        Usuario olheiro = cadastrar("OLHEIRO", "1985-01-01");
+        Usuario outroOlheiro = cadastrar("OLHEIRO", "1986-01-01");
+
+        String primeiraId = objectMapper.readTree(
+            mvc.perform(post("/api/user/{u}/avaliar", atleta.username).cookie(olheiro.cookie)
+                    .contentType(MediaType.APPLICATION_JSON).content(AVALIACAO))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString())
+            .path("data").path("id").asText();
+
+        mvc.perform(post("/api/user/{u}/avaliar", atleta.username).cookie(olheiro.cookie)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"nota\":9,\"comentario\":\"evoluiu no passe\"}"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.data.id").value(primeiraId))
+            .andExpect(jsonPath("$.data.nota").value(9));
+
+        mvc.perform(get("/api/user/{u}/avaliacoes", atleta.username))
+            .andExpect(jsonPath("$.data.length()").value(1))
+            .andExpect(jsonPath("$.data[0].nota").value(9))
+            .andExpect(jsonPath("$.data[0].comentario").value("evoluiu no passe"));
+
+        // outro olheiro continua tendo a sua própria avaliação
+        mvc.perform(post("/api/user/{u}/avaliar", atleta.username).cookie(outroOlheiro.cookie)
+                .contentType(MediaType.APPLICATION_JSON).content(AVALIACAO))
+            .andExpect(status().isOk());
+        mvc.perform(get("/api/user/{u}/avaliacoes", atleta.username))
+            .andExpect(jsonPath("$.data.length()").value(2));
+    }
+
+    @Test
+    void listaGuardaAtletaUmaVezMesmoComMaiusculas() throws Exception {
+        Usuario atleta = cadastrar("ATLETA", "2003-03-03");
+        Usuario olheiro = cadastrar("OLHEIRO", "1985-01-01");
+
+        mvc.perform(post("/api/user/{u}/shortlist", atleta.username).cookie(olheiro.cookie))
+            .andExpect(status().isOk());
+        mvc.perform(post("/api/user/{u}/shortlist", atleta.username.toUpperCase()).cookie(olheiro.cookie))
+            .andExpect(status().isOk());
+        mvc.perform(get("/api/shortlist").cookie(olheiro.cookie))
+            .andExpect(jsonPath("$.data.length()").value(1))
+            .andExpect(jsonPath("$.data[0].username").value(atleta.username));
+
+        mvc.perform(post("/api/user/{u}/shortlist", "nao-existe-" + UUID.randomUUID()).cookie(olheiro.cookie))
+            .andExpect(status().isNotFound());
+    }
+
     // ── Posts de outro usuário ───────────────────────────────────────────────
 
     @Test
