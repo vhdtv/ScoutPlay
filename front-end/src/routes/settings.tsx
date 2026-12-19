@@ -9,6 +9,7 @@ import Footer from "#/components/Footer";
 import { LoggedHeader } from "#/components/Header";
 import Input from "#/components/ui/Input";
 import ProfilePicture from "#/components/ui/ProfilePicture";
+import { alturaEmMetros } from "#/utils/altura";
 
 const api = new API();
 
@@ -135,8 +136,10 @@ function RouteComponent() {
 			"clubesAnteriores",
 		];
 		for (const key of keys) {
-			const val = form.get(key)?.toString();
-			if (val?.trim()) await api.definirDetalhePerfil(key, val.trim());
+			let val = form.get(key)?.toString().trim();
+			// altura sempre gravada em metros com ponto ("1,78" ou "178" viram "1.78")
+			if (key === "altura" && val) val = alturaEmMetros(val)?.toString();
+			if (val) await api.definirDetalhePerfil(key, val);
 		}
 		showSaved();
 	};
@@ -314,7 +317,8 @@ function RouteComponent() {
 								<Input
 									defaultValue={dp.altura ?? ""}
 									fieldName="altura"
-									label="Altura (cm)"
+									label="Altura (m)"
+									placeholder="Ex: 1,78"
 								/>
 							</div>
 							<Input

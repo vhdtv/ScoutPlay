@@ -1,4 +1,5 @@
 import type { UUID } from "node:crypto";
+import { alturaEmMetros } from "#/utils/altura";
 import type {
 	AtletaCardDTO,
 	AvaliacaoDTO,
@@ -563,7 +564,7 @@ export default class {
 		const body = {
 			...dados,
 			peso: dados.peso ? parseFloat(dados.peso) : undefined,
-			altura: dados.altura ? parseFloat(dados.altura) : undefined,
+			altura: alturaEmMetros(dados.altura) ?? undefined,
 		};
 		const request = await fetch(`${this.BACKEND_ENDPOINT}/signup`, {
 			method: "POST",

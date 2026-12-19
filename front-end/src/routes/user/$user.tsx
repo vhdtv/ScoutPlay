@@ -5,6 +5,7 @@ import type { AvaliacaoDTO, PostDTO } from "#/api/tipos";
 import { LoggedHeader } from "#/components/Header";
 import ProfilePostList from "#/components/ProfilePostList";
 import ProfilePicture from "#/components/ui/ProfilePicture";
+import { formatarAltura } from "#/utils/altura";
 import { formatarDataHora } from "#/utils/formatarData";
 import Footer from "../../components/Footer";
 
@@ -325,17 +326,17 @@ function RouteComponent() {
 			<div className="container mx-auto px-4 grid grid-cols-12 gap-4 pb-10 min-h-[100vh]">
 				{/* Left: stats + info */}
 				<div className="col-span-12 lg:col-span-4 flex flex-col gap-4">
-					{(dp.posicao || dp.altura || dp.peso || dp.peDominante) && (
+					{(dp.posicao ||
+						formatarAltura(dp.altura) ||
+						dp.peso ||
+						dp.peDominante) && (
 						<div className="bg-white rounded-xl shadow p-4">
 							<h2 className="text-xs font-bold uppercase tracking-wide text-slate-400 mb-3">
 								Dados Esportivos
 							</h2>
 							<div className="flex flex-wrap gap-2">
 								<StatCard label="Posição" value={dp.posicao} />
-								<StatCard
-									label="Altura"
-									value={dp.altura ? `${dp.altura} cm` : null}
-								/>
+								<StatCard label="Altura" value={formatarAltura(dp.altura)} />
 								<StatCard
 									label="Peso"
 									value={dp.peso ? `${dp.peso} kg` : null}
