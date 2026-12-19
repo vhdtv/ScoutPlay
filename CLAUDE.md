@@ -46,6 +46,7 @@ Pacote base `com.scoutplay.ScoutPlay` em `back-end/src/main/java/`:
 - Login (`POST /api/login`) grava o JWT no cookie `HttpOnly` `access_token`; `POST /api/logout` apaga; `GET /api/session` devolve `{ username, roles }` do usuário logado (sem token ou com conta excluída, 401).
 - O `JwtAuthenticationFilter` aceita o token pelo cookie `access_token` ou por `Authorization: Bearer` e popula o SecurityContext com `ROLE_<TIPO>`.
 - O front chama a API com `credentials: "include"` (cookie), não manda header `Authorization`.
+- Rota protegida no front usa `ssr: false` + `beforeLoad: () => exigirSessao()` (`front-end/src/auth/sessao.ts`): a sessão é checada no navegador por `GET /api/session`, nunca pelo `localStorage`.
 - Controllers nunca leem o cookie direto: use `SecurityUtils.usuarioLogadoId()` em rota autenticada (sem login → 401) e `SecurityUtils.usuarioLogadoIdOpcional()` em rota pública que muda a resposta para quem está logado.
 
 ## Convenções que o código já segue

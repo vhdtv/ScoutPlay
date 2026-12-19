@@ -1,7 +1,8 @@
-import { createFileRoute, Link, redirect } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
 import API from "#/api/API";
 import type { AtletaCardDTO } from "#/api/tipos";
+import { exigirSessao } from "#/auth/sessao";
 import Footer from "#/components/Footer";
 import { LoggedHeader } from "#/components/Header";
 import { BACKEND_ENDPOINT } from "#/components/variables";
@@ -9,11 +10,9 @@ import { BACKEND_ENDPOINT } from "#/components/variables";
 const api = new API();
 
 export const Route = createFileRoute("/minha-lista")({
-	beforeLoad: async () => {
-		const api = new API();
-		if (!api.obterDadosUsuarioNoNavegador() || !(await api.validarSessao()))
-			throw redirect({ to: "/login" });
-	},
+	// Sem SSR: a sessão é checada no navegador, que tem o cookie (T16).
+	ssr: false,
+	beforeLoad: () => exigirSessao(),
 	component: MinhaListaPage,
 	loader: async () => ({
 		shortlist: await api.obterShortlist(),
