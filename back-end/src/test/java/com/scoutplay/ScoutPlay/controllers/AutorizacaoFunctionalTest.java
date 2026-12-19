@@ -24,7 +24,9 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.cookie;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -317,6 +319,49 @@ class AutorizacaoFunctionalTest {
             .andExpect(status().isForbidden());
         mvc.perform(get("/api/user").param("user", menor.username))
             .andExpect(jsonPath("$.data.detalhesPerfil.possuiResponsavel").value(true));
+    }
+
+    // ── Códigos de erro (T19): nada disso pode virar 500 ─────────────────────
+
+    @Test
+    void comentarioDeAvaliacaoAcimaDe500CaracteresDa400() throws Exception {
+        Usuario atleta = cadastrar("ATLETA", "2003-03-03");
+        Usuario olheiro = cadastrar("OLHEIRO", "1985-01-01");
+
+        mvc.perform(post("/api/user/{u}/avaliar", atleta.username).cookie(olheiro.cookie)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"nota\":7,\"comentario\":\"" + "a".repeat(501) + "\"}"))
+            .andExpect(status().isBadRequest())
+            .andExpect(jsonPath("$.success").value(false))
+            .andExpect(jsonPath("$.errorCode").value("VALIDATION_ERROR"))
+            .andExpect(jsonPath("$.data.comentario").exists());
+
+        // 500 caracteres cabe na coluna
+        mvc.perform(post("/api/user/{u}/avaliar", atleta.username).cookie(olheiro.cookie)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"nota\":7,\"comentario\":\"" + "a".repeat(500) + "\"}"))
+            .andExpect(status().isOk());
+    }
+
+    @Test
+    void rotaInexistenteDa404EMetodoErradoDa405() throws Exception {
+        Usuario atleta = cadastrar("ATLETA", "2003-03-03");
+
+        mvc.perform(get("/api/inexistente").cookie(atleta.cookie))
+            .andExpect(status().isNotFound())
+            .andExpect(jsonPath("$.success").value(false))
+            .andExpect(jsonPath("$.errorCode").value("NOT_FOUND"));
+
+        mvc.perform(put("/api/login").cookie(atleta.cookie)
+                .contentType(MediaType.APPLICATION_JSON).content("{}"))
+            .andExpect(status().isMethodNotAllowed())
+            .andExpect(header().string("Allow", "POST"))
+            .andExpect(jsonPath("$.success").value(false))
+            .andExpect(jsonPath("$.errorCode").value("METHOD_NOT_ALLOWED"));
+
+        // sem login, rota fora do permitAll continua 401 (o filtro de segurança responde antes)
+        mvc.perform(get("/api/inexistente"))
+            .andExpect(status().isUnauthorized());
     }
 
     // ── Apoio ────────────────────────────────────────────────────────────────
