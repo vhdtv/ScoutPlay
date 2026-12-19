@@ -178,6 +178,7 @@ public class UsuarioService {
         long seguidores = seguidorRepository.countBySeguido(usuario);
         long seguindo = seguidorRepository.countBySeguidor(usuario);
         boolean souSeguidor = solicitante != null && seguidorRepository.existsBySeguidorAndSeguido(solicitante, usuario);
+        boolean naMinhaLista = solicitante != null && estaNaShortlist(solicitante, usuario);
 
         return UserProfileSummary.builder()
             .nome(usuario.getNome())
@@ -192,6 +193,7 @@ public class UsuarioService {
             .seguidores(seguidores)
             .seguindo(seguindo)
             .souSeguidor(souSeguidor)
+            .naMinhaLista(naMinhaLista)
             .build();
     }
 
@@ -399,6 +401,13 @@ public class UsuarioService {
             .filter(Objects::nonNull)
             .map(this::toAtletaCard)
             .collect(Collectors.toList());
+    }
+
+    /** Diz se o atleta está na shortlist do olheiro (a lista guarda o username canônico). */
+    private boolean estaNaShortlist(Usuario olheiro, Usuario atleta) {
+        DetalhePerfil dp = detalhePerfilRepository.getByUsuario(olheiro);
+        if (dp == null || dp.getData() == null) return false;
+        return shortlistDe(dp).contains(atleta.getUsername());
     }
 
     @SuppressWarnings("unchecked")

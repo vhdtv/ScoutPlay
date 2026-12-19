@@ -70,7 +70,7 @@ Legenda de acesso: **Público** (sem login), **Opcional** (público, mas a respo
 
 | Método | Rota | Acesso | Corpo / parâmetros | Resposta (`data`) |
 |--------|------|--------|--------------------|-------------------|
-| GET | `/api/user?user={username}` | Opcional | — | `UserProfileSummary` (posts, seguidores, `souSeguidor`; `detalhesPerfil` sem CEP para visitantes) |
+| GET | `/api/user?user={username}` | Opcional | — | `UserProfileSummary` (posts, seguidores, `souSeguidor`, `naMinhaLista` (olheiro logado já tem o atleta na Minha Lista); `detalhesPerfil` sem CEP para visitantes) |
 | PATCH | `/api/user/info` | Logado | `nome?`, `sobrenome?`, `username?` (campo ausente não muda; `fotoPerfil` → 400) | `UserProfileSummary` |
 | PATCH | `/api/user` | Logado | `{ "config": { "posicao": "Atacante", "altura": 1.80 } }` | `{ id, userId, data }` |
 | POST | `/api/profile-detail` | Logado | `{ "chave": "bio", "valor": "..." }` (valor ≤ 500) | `{ id, userId, data }` |

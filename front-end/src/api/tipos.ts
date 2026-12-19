@@ -20,6 +20,8 @@ export type UserProfileDTO = UserSummaryDTO & {
 	seguidores?: number;
 	seguindo?: number;
 	souSeguidor?: boolean;
+	/** olheiro logado já tem este atleta na Minha Lista */
+	naMinhaLista?: boolean;
 };
 
 export type TipoContaDTO = "ATLETA" | "RESPONSAVEL";

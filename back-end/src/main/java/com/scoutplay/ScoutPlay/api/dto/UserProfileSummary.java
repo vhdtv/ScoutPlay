@@ -26,6 +26,8 @@ public class UserProfileSummary {
     private long seguidores;
     private long seguindo;
     private boolean souSeguidor;
+    /** true quando o olheiro logado já tem este atleta na Minha Lista (shortlist). */
+    private boolean naMinhaLista;
 
     @Data
     @Builder
