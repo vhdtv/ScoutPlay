@@ -95,13 +95,19 @@ function RouteComponent() {
 		const file = e.target.files?.[0];
 		if (!file) return;
 		setUploadingAvatar(true);
+		setErroPerfil(null);
 		try {
 			const filename = await api.atualizarFotoPerfil(file);
 			setUsuario((u) => ({ ...u, fotoPerfil: filename }));
 			showSaved();
-		} catch {
-			// silently fail — user stays on page
+		} catch (ex) {
+			setErroPerfil(
+				ex instanceof Error && ex.message
+					? ex.message
+					: "Erro ao atualizar foto de perfil",
+			);
 		} finally {
+			e.target.value = "";
 			setUploadingAvatar(false);
 		}
 	};
