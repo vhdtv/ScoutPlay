@@ -76,8 +76,10 @@ function RouteComponent() {
 		(item) => item.id !== "responsavel" || isAtleta,
 	);
 
-	const raw = (usuario?.detalhesPerfil ?? {}) as Record<string, any>;
-	const dp: Record<string, any> = {
+	// valores do perfil chegam do backend como texto ou número
+	type ValorDetalhe = string | number | undefined;
+	const raw = (usuario?.detalhesPerfil ?? {}) as Record<string, ValorDetalhe>;
+	const dp: Record<string, ValorDetalhe> = {
 		posicao: raw.posicao ?? raw.POSICAO,
 		peDominante: raw.peDominante ?? raw.PE_DOMINANTE,
 		peso: raw.peso,
@@ -176,6 +178,7 @@ function RouteComponent() {
 						</p>
 						{navItems.map((item) => (
 							<button
+								type="button"
 								key={item.id}
 								onClick={() => setSection(item.id)}
 								className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm transition cursor-pointer ${
@@ -304,10 +307,14 @@ function RouteComponent() {
 								Dados Esportivos
 							</h2>
 							<div className="flex flex-col gap-1">
-								<label className="text-xs font-bold uppercase text-slate-500">
+								<label
+									htmlFor="perfil-posicao"
+									className="text-xs font-bold uppercase text-slate-500"
+								>
 									Posição
 								</label>
 								<select
+									id="perfil-posicao"
 									name="posicao"
 									defaultValue={dp.posicao ?? ""}
 									className="border border-slate-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-sky-400 bg-white"
@@ -321,10 +328,14 @@ function RouteComponent() {
 								</select>
 							</div>
 							<div className="flex flex-col gap-1">
-								<label className="text-xs font-bold uppercase text-slate-500">
+								<label
+									htmlFor="perfil-pe-dominante"
+									className="text-xs font-bold uppercase text-slate-500"
+								>
 									Pé Dominante
 								</label>
 								<select
+									id="perfil-pe-dominante"
 									name="peDominante"
 									defaultValue={dp.peDominante ?? ""}
 									className="border border-slate-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-sky-400 bg-white"

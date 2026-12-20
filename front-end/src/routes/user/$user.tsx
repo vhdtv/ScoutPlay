@@ -73,7 +73,7 @@ function RouteComponent() {
 		setNaShortlist(user.naMinhaLista ?? false);
 	}, [user.naMinhaLista]);
 
-	const isAtleta = (user.tipoConta as any[])?.some(
+	const isAtleta = (user.tipoConta as string[])?.some(
 		(t: string) => t === "ATLETA" || t === "Atleta",
 	);
 	const isAtletaMenor = isAtleta && user.idade != null && user.idade < 18;
@@ -202,17 +202,19 @@ function RouteComponent() {
 		setLoadingFollow(false);
 	};
 
-	const raw = (user.detalhesPerfil ?? {}) as Record<string, any>;
+	// valores do perfil chegam do backend como texto ou número
+	type ValorDetalhe = string | number | undefined;
+	const raw = (user.detalhesPerfil ?? {}) as Record<string, ValorDetalhe>;
 	// normalise keys — old users have POSICAO/PE_DOMINANTE, new have posicao/peDominante
-	const dp: Record<string, any> = {
+	const dp: Record<string, ValorDetalhe> = {
 		posicao: raw.posicao ?? raw.POSICAO,
 		peDominante: raw.peDominante ?? raw.PE_DOMINANTE,
 		peso: raw.peso,
 		altura: raw.altura,
 		clubesAnteriores: raw.clubesAnteriores ?? raw.CLUBE_QUE_PARTICIPOU,
-		RESPONSAVEL: raw.RESPONSAVEL,
 		...raw,
 	};
+	const responsaveis = user.detalhesPerfil?.RESPONSAVEL;
 
 	return (
 		<div className="min-h-screen flex flex-col bg-slate-50">
@@ -239,7 +241,7 @@ function RouteComponent() {
 							)}
 						</div>
 						<div className="flex flex-wrap gap-1.5">
-							{(user.tipoConta as any[])?.map((t: string) => (
+							{(user.tipoConta as string[])?.map((t: string) => (
 								<span
 									key={t}
 									className="text-xs px-2.5 py-0.5 rounded-full bg-sky-100 text-sky-700 font-semibold"
@@ -271,6 +273,7 @@ function RouteComponent() {
 						) : (
 							<>
 								<button
+									type="button"
 									onClick={toggleSeguir}
 									disabled={loadingFollow}
 									className={`px-5 py-2 rounded-full text-sm font-semibold transition cursor-pointer disabled:opacity-50 ${
@@ -283,6 +286,7 @@ function RouteComponent() {
 								</button>
 								{isOlheiro && isAtleta && !user.souEu && (
 									<button
+										type="button"
 										onClick={toggleShortlist}
 										title={
 											naShortlist
@@ -308,6 +312,7 @@ function RouteComponent() {
 								)}
 								{isResponsavel && isAtletaMenor && (
 									<button
+										type="button"
 										onClick={acaoResponsavel}
 										disabled={vinculando}
 										className={`px-4 py-2 rounded-full text-sm font-semibold border disabled:opacity-50 ${
@@ -358,16 +363,16 @@ function RouteComponent() {
 						</div>
 					)}
 
-					{dp.RESPONSAVEL &&
-						Array.isArray(dp.RESPONSAVEL) &&
-						dp.RESPONSAVEL.length > 0 && (
+					{responsaveis &&
+						Array.isArray(responsaveis) &&
+						responsaveis.length > 0 && (
 							<div className="bg-white rounded-xl shadow p-4">
 								<h2 className="text-xs font-bold uppercase tracking-wide text-slate-400 mb-3">
 									Responsável
 								</h2>
-								{dp.RESPONSAVEL.map((r: any, i: number) => (
+								{responsaveis.map((r) => (
 									<div
-										key={i}
+										key={r.username}
 										className="flex items-center gap-3 bg-slate-50 rounded-lg p-2"
 									>
 										<div className="w-10 h-10 rounded-full overflow-hidden bg-slate-200 shrink-0 flex items-center justify-center">
@@ -426,10 +431,14 @@ function RouteComponent() {
 										Sua avaliação
 									</p>
 									<div className="flex items-center gap-3 mb-2">
-										<label className="text-sm text-slate-600 w-16 shrink-0">
+										<label
+											htmlFor="avaliacao-nota"
+											className="text-sm text-slate-600 w-16 shrink-0"
+										>
 											Nota (1-10)
 										</label>
 										<input
+											id="avaliacao-nota"
 											type="range"
 											min={1}
 											max={10}
@@ -457,6 +466,7 @@ function RouteComponent() {
 										{comentario.length}/{LIMITE_COMENTARIO_AVALIACAO}
 									</p>
 									<button
+										type="button"
 										onClick={enviarAvaliacao}
 										disabled={enviandoAvaliacao}
 										className="px-4 py-1.5 bg-sky-600 text-white text-sm rounded-full font-semibold hover:bg-sky-700 disabled:opacity-50 transition cursor-pointer"

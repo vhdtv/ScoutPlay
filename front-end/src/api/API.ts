@@ -142,18 +142,25 @@ export default class {
 			idade: data.idade,
 			tipoConta: data.tipoConta,
 			detalhesPerfil: data.detalhesPerfil,
-			posts: (data.posts ?? []).map((p: any) => ({
-				url: p.url,
-				titulo: p.titulo,
-				descricao: null,
-				interacoes: { deuLike: false, quantidadeLike: 0 },
-				criadoEm: null,
-				media: {
-					src: p.src,
-					mimeType: p.mimeType ?? "video/mp4",
-					poster: null,
-				},
-			})),
+			posts: (data.posts ?? []).map(
+				(p: {
+					url: string;
+					titulo: string;
+					src: string;
+					mimeType?: string;
+				}) => ({
+					url: p.url,
+					titulo: p.titulo,
+					descricao: null,
+					interacoes: { deuLike: false, quantidadeLike: 0 },
+					criadoEm: null,
+					media: {
+						src: p.src,
+						mimeType: p.mimeType ?? "video/mp4",
+						poster: null,
+					},
+				}),
+			),
 			souEu: data.username === this.obterDadosUsuarioNoNavegador(),
 			seguidores: data.seguidores ?? 0,
 			seguindo: data.seguindo ?? 0,
@@ -599,7 +606,7 @@ export default class {
 		return {
 			page,
 			pageSize: 10,
-			data: (data as any[]).map((item) => ({
+			data: (data as PostDetailsDTO[]).map((item) => ({
 				autor: item.autor,
 				criadoEm: item.criadoEm,
 				descricao: item.descricao,
@@ -704,7 +711,10 @@ export default class {
 
 	// ── Local storage ─────────────────────────────────────────────────────────
 
-	private salvarDadosUsuarioNoNavegador = (userData: any) => {
+	private salvarDadosUsuarioNoNavegador = (userData: {
+		username: string;
+		tipoConta?: string | string[];
+	}) => {
 		localStorage.setItem(this.USER_CACHE_KEY, userData.username);
 		if (userData.tipoConta) {
 			const tipos: string[] = Array.isArray(userData.tipoConta)

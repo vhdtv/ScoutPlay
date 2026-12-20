@@ -92,6 +92,7 @@ function PostThumbnail({
 
 					{souEu && (
 						<button
+							type="button"
 							onClick={handleDelete}
 							disabled={deleting}
 							title="Remover publicação"

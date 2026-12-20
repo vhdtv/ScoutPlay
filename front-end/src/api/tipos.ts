@@ -44,7 +44,7 @@ export type UserProfileDetailDTO = {
 	CIDADE?: string;
 	POSICOES?: string[];
 	CLUBES?: PassagemUsuarioEmClubeDTO[];
-	[v: string]: any;
+	[v: string]: unknown;
 };
 
 export type PassagemUsuarioEmClubeDTO = {

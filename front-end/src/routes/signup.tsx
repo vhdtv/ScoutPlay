@@ -91,6 +91,7 @@ function Field({
 	children?: React.ReactNode;
 }) {
 	return (
+		// biome-ignore lint/a11y/noLabelWithoutControl: o controle chega por children ou é o input padrão logo abaixo
 		<label className="w-full flex flex-col gap-0.5">
 			<p className="uppercase font-extrabold text-sm text-indigo-900">
 				{label}
@@ -239,7 +240,7 @@ function RouteComponent() {
 			);
 	};
 
-	const avancarStep2 = (e: React.FormEvent, pular = false) => {
+	const avancarStep2 = (e: React.SyntheticEvent, pular = false) => {
 		e.preventDefault();
 		if (pular || !isOlheiro) {
 			setCurrentSection(STEPS.ACCESS_FORM);
@@ -289,8 +290,8 @@ function RouteComponent() {
 						: clubesAnteriores || undefined,
 			});
 			setCadastroConcluido(true);
-		} catch (ex: any) {
-			setErro(ex.message ?? "Erro ao criar conta.");
+		} catch (ex) {
+			setErro(ex instanceof Error ? ex.message : "Erro ao criar conta.");
 		}
 	};
 
@@ -316,6 +317,201 @@ function RouteComponent() {
 			);
 		}
 		switch (currentSection) {
+			// ── STEP 2: Dados esportivos / profissionais ──────────────────────────
+			case STEPS.PROFISSIONAL_HISTORY:
+				return (
+					<form
+						onSubmit={(e) => avancarStep2(e, false)}
+						className="w-full md:min-w-[670px]"
+						noValidate
+					>
+						<section className="shadow-lg rounded-lg mb-4 p-6 flex flex-col gap-4">
+							{isOlheiro ? (
+								<>
+									<p className="text-slate-500 text-sm">
+										Dados sobre sua atuação como olheiro.
+									</p>
+
+									<Field
+										label="Clube ou Empresa que Representa"
+										required
+										error={errStep2.empresaOuClube}
+									>
+										<input
+											type="text"
+											placeholder="Ex: Clube Atlético Mineiro"
+											value={empresaOuClube}
+											onChange={(e) => setEmpresaOuClube(e.target.value)}
+											className={`${inputClass} ${errStep2.empresaOuClube ? "border-red-400 bg-red-50" : ""}`}
+										/>
+									</Field>
+
+									<Field
+										label="Região de Atuação"
+										required
+										error={errStep2.regiaoAtuacao}
+									>
+										<input
+											type="text"
+											placeholder="Ex: São Paulo, Sudeste"
+											value={regiaoAtuacao}
+											onChange={(e) => setRegiaoAtuacao(e.target.value)}
+											className={`${inputClass} ${errStep2.regiaoAtuacao ? "border-red-400 bg-red-50" : ""}`}
+										/>
+									</Field>
+
+									<Field label="Anos de Experiência">
+										<input
+											type="number"
+											placeholder="Ex: 5"
+											min={0}
+											max={50}
+											value={anosExperiencia}
+											onChange={(e) => setAnosExperiencia(e.target.value)}
+											className={inputClass}
+										/>
+									</Field>
+								</>
+							) : (
+								<>
+									<p className="text-slate-500 text-sm">
+										Esta seção é opcional. Você pode preencher depois nas
+										configurações.
+									</p>
+
+									<SelectField
+										label="Posição que Joga"
+										name="posicao"
+										value={posicao}
+										onChange={setPosicao}
+										error={errStep2.posicao}
+									>
+										<option value="">Selecione uma posição</option>
+										{POSICOES.map((p) => (
+											<option key={p} value={p}>
+												{p}
+											</option>
+										))}
+									</SelectField>
+
+									<SelectField
+										label="Pé Dominante"
+										name="peDominante"
+										value={peDominante}
+										onChange={setPeDominante}
+									>
+										<option value="">Selecione</option>
+										<option value="DESTRO">Destro</option>
+										<option value="CANHOTO">Canhoto</option>
+										<option value="AMBIDESTRO">Ambidestro</option>
+									</SelectField>
+
+									<div className="grid grid-cols-2 gap-3">
+										<Field label="Peso (kg)">
+											<input
+												type="number"
+												placeholder="Ex: 75"
+												value={peso}
+												onChange={(e) => setPeso(e.target.value)}
+												className={inputClass}
+											/>
+										</Field>
+										<Field label="Altura (m)">
+											<input
+												type="number"
+												step="0.01"
+												min="1"
+												max="2.5"
+												placeholder="Ex: 1.78"
+												value={altura}
+												onChange={(e) => setAltura(e.target.value)}
+												className={inputClass}
+											/>
+										</Field>
+									</div>
+
+									<Field label="Clubes Anteriores">
+										<input
+											type="text"
+											placeholder="Ex: São Paulo FC, Corinthians"
+											value={clubesAnteriores}
+											onChange={(e) => setClubesAnteriores(e.target.value)}
+											className={inputClass}
+										/>
+									</Field>
+								</>
+							)}
+						</section>
+						<div className="flex justify-end items-center gap-4">
+							{!isOlheiro && (
+								<button
+									type="button"
+									onClick={(e) => avancarStep2(e, true)}
+									className="button primary-outlined border rounded-full px-8"
+								>
+									Pular
+								</button>
+							)}
+							<button
+								type="submit"
+								className="button primary rounded-full px-12"
+							>
+								Próximo
+							</button>
+						</div>
+					</form>
+				);
+
+			// ── STEP 3: Acesso ────────────────────────────────────────────────────
+			case STEPS.ACCESS_FORM:
+				return (
+					<form
+						onSubmit={finalizarCadastro}
+						className="w-full md:min-w-[670px]"
+						noValidate
+					>
+						<section className="shadow-lg rounded-lg mb-4 p-6 flex flex-col gap-4">
+							<Field label="E-Mail" required>
+								<input
+									type="email"
+									name="email"
+									placeholder="seu@email.com"
+									value={email}
+									onChange={(e) => setEmail(e.target.value)}
+									className={inputClass}
+								/>
+							</Field>
+							<Field label="Senha" required>
+								<input
+									type="password"
+									name="senha"
+									placeholder="Mínimo 8 caracteres"
+									value={senha}
+									onChange={(e) => setSenha(e.target.value)}
+									className={inputClass}
+								/>
+							</Field>
+							<Field label="Confirmar Senha" required>
+								<input
+									type="password"
+									name="confirmarSenha"
+									value={confirmarSenha}
+									onChange={(e) => setConfirmarSenha(e.target.value)}
+									className={inputClass}
+								/>
+							</Field>
+							{erro && <p className="text-red-600 text-sm">{erro}</p>}
+						</section>
+						<div className="flex justify-end">
+							<button
+								type="submit"
+								className="button primary rounded-full px-12"
+							>
+								Criar Conta
+							</button>
+						</div>
+					</form>
+				);
 			default:
 				return (
 					<form
@@ -460,202 +656,6 @@ function RouteComponent() {
 								className="button primary rounded-full px-12"
 							>
 								Próximo
-							</button>
-						</div>
-					</form>
-				);
-
-			// ── STEP 2: Dados esportivos / profissionais ──────────────────────────
-			case STEPS.PROFISSIONAL_HISTORY:
-				return (
-					<form
-						onSubmit={(e) => avancarStep2(e, false)}
-						className="w-full md:min-w-[670px]"
-						noValidate
-					>
-						<section className="shadow-lg rounded-lg mb-4 p-6 flex flex-col gap-4">
-							{isOlheiro ? (
-								<>
-									<p className="text-slate-500 text-sm">
-										Dados sobre sua atuação como olheiro.
-									</p>
-
-									<Field
-										label="Clube ou Empresa que Representa"
-										required
-										error={errStep2.empresaOuClube}
-									>
-										<input
-											type="text"
-											placeholder="Ex: Clube Atlético Mineiro"
-											value={empresaOuClube}
-											onChange={(e) => setEmpresaOuClube(e.target.value)}
-											className={`${inputClass} ${errStep2.empresaOuClube ? "border-red-400 bg-red-50" : ""}`}
-										/>
-									</Field>
-
-									<Field
-										label="Região de Atuação"
-										required
-										error={errStep2.regiaoAtuacao}
-									>
-										<input
-											type="text"
-											placeholder="Ex: São Paulo, Sudeste"
-											value={regiaoAtuacao}
-											onChange={(e) => setRegiaoAtuacao(e.target.value)}
-											className={`${inputClass} ${errStep2.regiaoAtuacao ? "border-red-400 bg-red-50" : ""}`}
-										/>
-									</Field>
-
-									<Field label="Anos de Experiência">
-										<input
-											type="number"
-											placeholder="Ex: 5"
-											min={0}
-											max={50}
-											value={anosExperiencia}
-											onChange={(e) => setAnosExperiencia(e.target.value)}
-											className={inputClass}
-										/>
-									</Field>
-								</>
-							) : (
-								<>
-									<p className="text-slate-500 text-sm">
-										Esta seção é opcional. Você pode preencher depois nas
-										configurações.
-									</p>
-
-									<SelectField
-										label="Posição que Joga"
-										name="posicao"
-										value={posicao}
-										onChange={setPosicao}
-										error={errStep2.posicao}
-									>
-										<option value="">Selecione uma posição</option>
-										{POSICOES.map((p) => (
-											<option key={p} value={p}>
-												{p}
-											</option>
-										))}
-									</SelectField>
-
-									<SelectField
-										label="Pé Dominante"
-										name="peDominante"
-										value={peDominante}
-										onChange={setPeDominante}
-									>
-										<option value="">Selecione</option>
-										<option value="DESTRO">Destro</option>
-										<option value="CANHOTO">Canhoto</option>
-										<option value="AMBIDESTRO">Ambidestro</option>
-									</SelectField>
-
-									<div className="grid grid-cols-2 gap-3">
-										<Field label="Peso (kg)">
-											<input
-												type="number"
-												placeholder="Ex: 75"
-												value={peso}
-												onChange={(e) => setPeso(e.target.value)}
-												className={inputClass}
-											/>
-										</Field>
-										<Field label="Altura (m)">
-											<input
-												type="number"
-												step="0.01"
-												min="1"
-												max="2.5"
-												placeholder="Ex: 1.78"
-												value={altura}
-												onChange={(e) => setAltura(e.target.value)}
-												className={inputClass}
-											/>
-										</Field>
-									</div>
-
-									<Field label="Clubes Anteriores">
-										<input
-											type="text"
-											placeholder="Ex: São Paulo FC, Corinthians"
-											value={clubesAnteriores}
-											onChange={(e) => setClubesAnteriores(e.target.value)}
-											className={inputClass}
-										/>
-									</Field>
-								</>
-							)}
-						</section>
-						<div className="flex justify-end items-center gap-4">
-							{!isOlheiro && (
-								<button
-									type="button"
-									onClick={(e) => avancarStep2(e as any, true)}
-									className="button primary-outlined border rounded-full px-8"
-								>
-									Pular
-								</button>
-							)}
-							<button
-								type="submit"
-								className="button primary rounded-full px-12"
-							>
-								Próximo
-							</button>
-						</div>
-					</form>
-				);
-
-			// ── STEP 3: Acesso ────────────────────────────────────────────────────
-			case STEPS.ACCESS_FORM:
-				return (
-					<form
-						onSubmit={finalizarCadastro}
-						className="w-full md:min-w-[670px]"
-						noValidate
-					>
-						<section className="shadow-lg rounded-lg mb-4 p-6 flex flex-col gap-4">
-							<Field label="E-Mail" required>
-								<input
-									type="email"
-									name="email"
-									placeholder="seu@email.com"
-									value={email}
-									onChange={(e) => setEmail(e.target.value)}
-									className={inputClass}
-								/>
-							</Field>
-							<Field label="Senha" required>
-								<input
-									type="password"
-									name="senha"
-									placeholder="Mínimo 8 caracteres"
-									value={senha}
-									onChange={(e) => setSenha(e.target.value)}
-									className={inputClass}
-								/>
-							</Field>
-							<Field label="Confirmar Senha" required>
-								<input
-									type="password"
-									name="confirmarSenha"
-									value={confirmarSenha}
-									onChange={(e) => setConfirmarSenha(e.target.value)}
-									className={inputClass}
-								/>
-							</Field>
-							{erro && <p className="text-red-600 text-sm">{erro}</p>}
-						</section>
-						<div className="flex justify-end">
-							<button
-								type="submit"
-								className="button primary rounded-full px-12"
-							>
-								Criar Conta
 							</button>
 						</div>
 					</form>
