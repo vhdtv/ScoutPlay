@@ -3,6 +3,7 @@ package com.scoutplay.ScoutPlay.models;
 import java.util.HashSet;
 import java.util.Set;
 
+import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.JoinColumn;
@@ -30,6 +31,7 @@ public class Comentario extends TabelaBase {
     @JoinColumn(name = "fk_post")
     private Post post;
 
+    @Column(length = 1000) // mesmo limite do @Size em CommentDataInputDTO
     private String texto;
 
     @ManyToOne(fetch = FetchType.LAZY)
