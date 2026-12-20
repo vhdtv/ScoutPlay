@@ -53,7 +53,7 @@ public class AvaliacaoService {
     }
 
     private Avaliacao criarOuAtualizar(Usuario atleta, Usuario olheiro, Double nota, String comentario) {
-        Avaliacao avaliacao = avaliacaoRepository.findFirstByAtletaAndOlheiroOrderByIdAsc(atleta, olheiro)
+        Avaliacao avaliacao = avaliacaoRepository.findByAtletaAndOlheiro(atleta, olheiro)
             .orElseGet(() -> new Avaliacao(atleta, olheiro, nota, comentario, null));
         avaliacao.setNota(nota);
         avaliacao.setComentario(comentario);

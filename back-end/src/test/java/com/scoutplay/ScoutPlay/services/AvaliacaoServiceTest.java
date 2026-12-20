@@ -59,7 +59,7 @@ class AvaliacaoServiceTest {
     void primeiraAvaliacaoCria() {
         when(usuarioRepository.findByUsernameIgnoreCase("atleta_teste")).thenReturn(atleta);
         when(tipoContaService.verificarTipoConta(atleta, TipoConta.ATLETA)).thenReturn(true);
-        when(avaliacaoRepository.findFirstByAtletaAndOlheiroOrderByIdAsc(atleta, olheiro)).thenReturn(Optional.empty());
+        when(avaliacaoRepository.findByAtletaAndOlheiro(atleta, olheiro)).thenReturn(Optional.empty());
         when(avaliacaoRepository.save(any(Avaliacao.class))).thenAnswer(inv -> inv.getArgument(0));
 
         Avaliacao resultado = avaliacaoService.avaliar(olheiro, "atleta_teste", 7.0, "bom passe");
@@ -76,7 +76,7 @@ class AvaliacaoServiceTest {
         Avaliacao existente = new Avaliacao(atleta, olheiro, 5.0, "antiga", null);
         when(usuarioRepository.findByUsernameIgnoreCase("atleta_teste")).thenReturn(atleta);
         when(tipoContaService.verificarTipoConta(atleta, TipoConta.ATLETA)).thenReturn(true);
-        when(avaliacaoRepository.findFirstByAtletaAndOlheiroOrderByIdAsc(atleta, olheiro)).thenReturn(Optional.of(existente));
+        when(avaliacaoRepository.findByAtletaAndOlheiro(atleta, olheiro)).thenReturn(Optional.of(existente));
         when(avaliacaoRepository.save(existente)).thenReturn(existente);
 
         Avaliacao resultado = avaliacaoService.avaliar(olheiro, "atleta_teste", 9.0, "evoluiu");
@@ -93,7 +93,7 @@ class AvaliacaoServiceTest {
         when(usuarioRepository.findByUsernameIgnoreCase("atleta_teste")).thenReturn(atleta);
         when(tipoContaService.verificarTipoConta(atleta, TipoConta.ATLETA)).thenReturn(true);
         // 1ª leitura: ainda não existe; 2ª leitura (depois do erro do índice único): existe
-        when(avaliacaoRepository.findFirstByAtletaAndOlheiroOrderByIdAsc(atleta, olheiro))
+        when(avaliacaoRepository.findByAtletaAndOlheiro(atleta, olheiro))
             .thenReturn(Optional.empty(), Optional.of(criadaPelaOutra));
         when(avaliacaoRepository.save(any(Avaliacao.class)))
             .thenThrow(new DataIntegrityViolationException("uk_avaliacao_atleta_olheiro"))
