@@ -540,9 +540,11 @@ export default class {
 			credentials: "include",
 			body: form,
 		});
-		if (!request.ok) throw new Error("Erro ao atualizar foto de perfil");
-		const { data } = await request.json();
-		return data.fotoPerfil as string;
+		const data = await this.lerResposta<{ fotoPerfil: string }>(
+			request,
+			"Erro ao atualizar foto de perfil",
+		);
+		return data.fotoPerfil;
 	};
 
 	cadastrar = async (dados: {

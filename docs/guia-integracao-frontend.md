@@ -48,6 +48,7 @@ No front, quando `success` for `false`, mostre `message` ao usuário.
 | 404 | `NOT_FOUND` | Rota inexistente (logado; sem login, rota fora do `permitAll` dá `401`) |
 | 405 | `METHOD_NOT_ALLOWED` | Rota existe com outro método (ex.: `PUT /api/login`); cabeçalho `Allow` traz os aceitos |
 | 409 | `CONFLICT` | E-mail/CPF/username já usado, ação repetida |
+| 413 | `PAYLOAD_TOO_LARGE` | Upload (post ou avatar) acima do limite de 10MB (`spring.servlet.multipart.max-file-size`); `message` traz o limite |
 | 429 | `RATE_LIMITED` | Mais de 10 req/min por IP em login, signup, forgot/reset-password; 20/min em `/api/ia/prompt` |
 | 503 | `SERVICE_UNAVAILABLE` | Serviço externo (IA, e-mail) fora do ar |
 

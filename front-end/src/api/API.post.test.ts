@@ -52,4 +52,27 @@ describe("API de posts", () => {
 		expect(post.url).toBe("abc");
 		expect(post.titulo).toBe("Gol");
 	});
+
+	it("repassa a mensagem do 413 quando o arquivo passa do limite", async () => {
+		const resposta413 = () =>
+			new Response(
+				JSON.stringify({
+					success: false,
+					errorCode: "PAYLOAD_TOO_LARGE",
+					message: "Arquivo maior que o limite de 10MB.",
+				}),
+				{ status: 413, headers: { "Content-Type": "application/json" } },
+			);
+		vi.stubGlobal(
+			"fetch",
+			vi.fn().mockImplementation(async () => resposta413()),
+		);
+
+		await expect(
+			new API().criarPost({ arquivo, titulo: "Gol", descricao: "" }),
+		).rejects.toThrow("Arquivo maior que o limite de 10MB.");
+		await expect(new API().atualizarFotoPerfil(arquivo)).rejects.toThrow(
+			"Arquivo maior que o limite de 10MB.",
+		);
+	});
 });
