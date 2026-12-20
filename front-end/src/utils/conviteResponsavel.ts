@@ -15,7 +15,8 @@ export function atletaEhMenor(idade: number | null | undefined): boolean {
 
 /**
  * Texto e estado do botão "Convidar" na busca de atletas (D7), a partir da
- * situação devolvida por GET /api/user/{u}/responsavel.
+ * situação que vem no card da busca (`situacaoConvite`) ou em
+ * GET /api/user/{u}/responsavel.
  */
 export function botaoConvite(situacao: Situacao | null): BotaoConvite {
 	switch (situacao) {

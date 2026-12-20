@@ -291,7 +291,12 @@ public class UsuarioService {
 
     // ── Busca de atletas ──────────────────────────────────────────────────────
 
-    public List<AtletaCardDTO> buscarAtletas(String posicao, String peDominante, String nome, int page) {
+    /**
+     * Busca atletas com filtros. Se {@code responsavelId} vier preenchido (quem busca é
+     * RESPONSAVEL), cada card traz a situação do convite desse responsável (T26).
+     */
+    public List<AtletaCardDTO> buscarAtletas(String posicao, String peDominante, String nome, int page,
+            UUID responsavelId) {
         int pageSize = 12;
         List<Usuario> todos = usuarioRepository
             .findAllAtivosByTipoContaId(TipoConta.ATLETA,
@@ -299,7 +304,7 @@ public class UsuarioService {
             .getContent();
 
         List<AtletaCardDTO> cards = todos.stream()
-            .map(this::toAtletaCard)
+            .map(atleta -> toAtletaCard(atleta, responsavelId))
             .collect(Collectors.toList());
 
         if (nome != null && !nome.isBlank()) {
@@ -322,16 +327,24 @@ public class UsuarioService {
     }
 
     private AtletaCardDTO toAtletaCard(Usuario atleta) {
+        return toAtletaCard(atleta, null);
+    }
+
+    private AtletaCardDTO toAtletaCard(Usuario atleta, UUID responsavelId) {
         String posicao = null, peDominante = null, clubes = null;
+        Map<String, Object> d = Map.of();
         try {
             DetalhePerfil dp = detalhePerfilRepository.getByUsuario(atleta);
             if (dp != null && dp.getData() != null) {
-                Map<String, Object> d = dp.getData();
+                d = dp.getData();
                 posicao     = strVal(d, "posicao", "POSICAO");
                 peDominante = strVal(d, "peDominante", "PE_DOMINANTE");
                 clubes      = strVal(d, "clubesAnteriores", "CLUBE_QUE_PARTICIPOU");
             }
         } catch (Exception ignored) {}
+        String situacaoConvite = responsavelId == null
+            ? null
+            : ResponsavelService.situacaoNoPerfil(responsavelId, d);
         return AtletaCardDTO.builder()
             .username(atleta.getUsername())
             .nome(atleta.getNome())
@@ -343,6 +356,7 @@ public class UsuarioService {
             .peDominante(peDominante)
             .clubesAnteriores(clubes)
             .seguidores(seguidorRepository.countBySeguido(atleta))
+            .situacaoConvite(situacaoConvite)
             .build();
     }
 
@@ -410,10 +424,13 @@ public class UsuarioService {
         return shortlistDe(dp).contains(atleta.getUsername());
     }
 
-    @SuppressWarnings("unchecked")
     private List<String> shortlistDe(DetalhePerfil dp) {
         Object raw = dp.getData().get("shortlist");
-        if (raw instanceof List) return new ArrayList<>((List<String>) raw);
+        if (raw instanceof List) {
+            @SuppressWarnings("unchecked") // o JSON da shortlist guarda só usernames
+            List<String> usernames = (List<String>) raw;
+            return new ArrayList<>(usernames);
+        }
         return new ArrayList<>();
     }
 

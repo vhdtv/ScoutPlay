@@ -146,6 +146,8 @@ export type AtletaCardDTO = {
 	peDominante: string | null;
 	clubesAnteriores: string | null;
 	seguidores: number;
+	/** Só vem quando quem busca é RESPONSAVEL (T26). */
+	situacaoConvite?: ConviteResponsavelDTO["status"];
 };
 
 export type AvaliacaoDTO = {

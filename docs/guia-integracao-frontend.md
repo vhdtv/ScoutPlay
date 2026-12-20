@@ -94,6 +94,8 @@ Chaves aceitas em `PATCH /api/user` e `/api/profile-detail` (`CamposPerfil`): `p
 
 Avaliar: `comentario` até 500 caracteres (senão `400 VALIDATION_ERROR`); só contas de atleta e nunca a si mesmo (senão `409`); atleta inexistente `404`. Cada olheiro tem uma avaliação por atleta: avaliar de novo atualiza nota e comentário da mesma avaliação (mesmo `id`).
 
+Busca de atletas: quando quem busca é `RESPONSAVEL`, cada card traz `situacaoConvite` (`NENHUM`, `PENDENTE` ou `ACEITO`), a mesma situação de `GET /api/user/{username}/responsavel`, para o front não fazer uma requisição por card. Para olheiro, atleta ou visitante o campo não aparece.
+
 ### 4.4 Shortlist do olheiro
 
 | Método | Rota | Acesso | Resposta (`data`) |

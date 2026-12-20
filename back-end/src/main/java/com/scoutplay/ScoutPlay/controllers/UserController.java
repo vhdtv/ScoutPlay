@@ -293,8 +293,12 @@ public class UserController {
             @RequestParam(required = false) String peDominante,
             @RequestParam(required = false) String nome,
             @RequestParam(defaultValue = "0") int page) {
+        // Rota pública; responsável logado recebe também a situação do convite em cada card.
+        UUID responsavelId = SecurityUtils.hasUserType("RESPONSAVEL")
+            ? SecurityUtils.usuarioLogadoIdOpcional().orElse(null)
+            : null;
         return ResponseEntity.ok(ApiResponse.success(
-            usuarioService.buscarAtletas(posicao, peDominante, nome, page)));
+            usuarioService.buscarAtletas(posicao, peDominante, nome, page, responsavelId)));
     }
 
 }
