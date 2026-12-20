@@ -123,6 +123,7 @@ Use o perfil `prod` e forneça, no mínimo:
 | `FRONTEND_URL` | Links enviados por e-mail |
 | `MAIL_*` | Serviço SMTP |
 | `IA_PROVIDER`, `IA_URL`, `ANTHROPIC_API_KEY`, `ANTHROPIC_MODEL` | IA: `ollama` (padrão, local em `IA_URL`) ou `anthropic` (opt-in, menores sem nome) |
+| `TZ` | Fuso da JVM (ex.: `America/Sao_Paulo` ou `UTC`). As datas são gravadas e devolvidas pela API nesse fuso, com offset; fixe e não troque depois, senão os horários já gravados mudam de sentido |
 
 Ative com `SPRING_PROFILES_ACTIVE=prod`. Esse perfil força cookie seguro, respeita cabeçalhos do proxy e reduz informações de erro. Use HTTPS no proxy/reverse proxy.
 

@@ -9,7 +9,7 @@ import Footer from "#/components/Footer";
 import { LoggedHeader } from "#/components/Header";
 import Input from "#/components/ui/Input";
 import ProfilePicture from "#/components/ui/ProfilePicture";
-import { alturaEmMetros } from "#/utils/altura";
+import { alturaEmMetros, alturaParaCampo } from "#/utils/altura";
 
 const api = new API();
 
@@ -141,13 +141,26 @@ function RouteComponent() {
 			"altura",
 			"clubesAnteriores",
 		];
-		for (const key of keys) {
-			let val = form.get(key)?.toString().trim();
-			// altura sempre gravada em metros com ponto ("1,78" ou "178" viram "1.78")
-			if (key === "altura" && val) val = alturaEmMetros(val)?.toString();
-			if (val) await api.definirDetalhePerfil(key, val);
+		setErroPerfil(null);
+		// altura sempre gravada em metros com ponto ("1,78" ou "178" viram "1.78")
+		const alturaDigitada = form.get("altura")?.toString().trim();
+		const altura = alturaDigitada ? alturaEmMetros(alturaDigitada) : null;
+		if (alturaDigitada && altura === null) {
+			setErroPerfil("Altura inválida. Use metros, por exemplo 1,78.");
+			return;
 		}
-		showSaved();
+		try {
+			for (const key of keys) {
+				let val = form.get(key)?.toString().trim();
+				if (key === "altura" && val) val = altura?.toString();
+				if (val) await api.definirDetalhePerfil(key, val);
+			}
+			showSaved();
+		} catch (e) {
+			setErroPerfil(
+				e instanceof Error ? e.message : "Não foi possível salvar os dados",
+			);
+		}
 	};
 
 	return (
@@ -278,7 +291,15 @@ function RouteComponent() {
 					)}
 
 					{section === "esportivos" && (
-						<form action={salvarEsportivos} className="flex flex-col gap-5">
+						<form
+							// onSubmit em vez de action: o React reseta o form após uma action,
+							// e com erro o usuário precisa ver o valor que digitou
+							onSubmit={(e) => {
+								e.preventDefault();
+								salvarEsportivos(new FormData(e.currentTarget));
+							}}
+							className="flex flex-col gap-5"
+						>
 							<h2 className="text-xl font-bold text-slate-800 mb-1">
 								Dados Esportivos
 							</h2>
@@ -321,7 +342,7 @@ function RouteComponent() {
 									label="Peso (kg)"
 								/>
 								<Input
-									defaultValue={dp.altura ?? ""}
+									defaultValue={alturaParaCampo(dp.altura)}
 									fieldName="altura"
 									label="Altura (m)"
 									placeholder="Ex: 1,78"

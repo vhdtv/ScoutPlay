@@ -11,6 +11,9 @@ import Footer from "../../components/Footer";
 
 const api = new API();
 
+/** Mesmo limite do back (AvaliacaoInputDTO.comentario, @Size max = 500). */
+const LIMITE_COMENTARIO_AVALIACAO = 500;
+
 export const Route = createFileRoute("/user/$user")({
 	// Página pública, mas sem SSR: o loader roda no navegador e manda o
 	// cookie, então a resposta vem com os dados de quem está logado (T16).
@@ -443,8 +446,16 @@ function RouteComponent() {
 										onChange={(e) => setComentario(e.target.value)}
 										placeholder="Comentário (opcional)..."
 										rows={2}
-										className="w-full text-sm border border-slate-200 rounded-lg px-3 py-2 resize-none focus:outline-none focus:ring-2 focus:ring-sky-300 mb-2"
+										maxLength={LIMITE_COMENTARIO_AVALIACAO}
+										aria-describedby="contador-avaliacao"
+										className="w-full text-sm border border-slate-200 rounded-lg px-3 py-2 resize-none focus:outline-none focus:ring-2 focus:ring-sky-300"
 									/>
+									<p
+										id="contador-avaliacao"
+										className="text-xs text-slate-400 text-right mb-2"
+									>
+										{comentario.length}/{LIMITE_COMENTARIO_AVALIACAO}
+									</p>
 									<button
 										onClick={enviarAvaliacao}
 										disabled={enviandoAvaliacao}
@@ -468,7 +479,7 @@ function RouteComponent() {
 													{av.olheiro.iniciais}
 												</span>
 											</div>
-											<div className="flex-1">
+											<div className="flex-1 min-w-0">
 												<div className="flex items-center gap-2">
 													<span className="text-sm font-semibold text-slate-800">
 														{av.olheiro.nome}
@@ -481,7 +492,7 @@ function RouteComponent() {
 													</span>
 												</div>
 												{av.comentario && (
-													<p className="text-sm text-slate-600 mt-0.5">
+													<p className="text-sm text-slate-600 mt-0.5 break-words">
 														{av.comentario}
 													</p>
 												)}

@@ -724,6 +724,38 @@ class ScoutPlayFunctionalTest {
         }
     }
 
+    /** Datas saem em ISO-8601 com offset ("...-03:00" ou "...Z") para o navegador saber o fuso. */
+    private static final String ISO_COM_FUSO =
+        "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$";
+
+    @Test
+    void datasDeAvaliacaoEPostSaemComFuso() throws Exception {
+        String suffix = UUID.randomUUID().toString().substring(0, 8);
+        MvcResult atleta = cadastrar(
+            "fuso.atleta." + suffix + "@scoutplay.test", "ATLETA", "2002-02-02", "823" + digits(suffix));
+        Cookie atletaCookie = atleta.getResponse().getCookie("access_token");
+        Cookie olheiroCookie = cadastrar(
+            "fuso.olheiro." + suffix + "@scoutplay.test", "OLHEIRO", "1985-03-03", "923" + digits(suffix))
+            .getResponse().getCookie("access_token");
+
+        MvcResult avaliacao = mvc.perform(post("/api/user/{username}/avaliar", username(atleta))
+                .cookie(olheiroCookie)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"nota\":7}"))
+            .andExpect(status().isOk())
+            .andReturn();
+        JsonNode corpo = objectMapper.readTree(avaliacao.getResponse().getContentAsString());
+        assertThat(corpo.path("data").path("criadoEm").asText()).matches(ISO_COM_FUSO);
+        assertThat(corpo.path("timestamp").asText()).matches(ISO_COM_FUSO);
+
+        JsonNode post = publicarImagem(atletaCookie);
+        try {
+            assertThat(post.path("criadoEm").asText()).matches(ISO_COM_FUSO);
+        } finally {
+            Files.deleteIfExists(Path.of("uploads/media").resolve(post.path("src").asText()));
+        }
+    }
+
     private JsonNode publicarImagem(Cookie autor) throws Exception {
         byte[] png = new byte[] {(byte) 0x89, 'P', 'N', 'G', 13, 10, 26, 10};
         MvcResult resultado = mvc.perform(multipart("/api/post/")

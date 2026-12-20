@@ -28,8 +28,10 @@ Referência das rotas da API para quem trabalha no `front-end/` ou testa pelo Po
 Toda resposta JSON vem em `ApiResponse<T>`:
 
 ```json
-{ "success": true, "data": { }, "message": "Login realizado com sucesso", "timestamp": "2026-12-18T14:30:00" }
+{ "success": true, "data": { }, "message": "Login realizado com sucesso", "timestamp": "2026-12-18T14:30:00Z" }
 ```
+
+Datas (`timestamp`, `criadoEm`, `dataCriacao`) vêm em ISO-8601 com fuso (`Z` ou `-03:00`). No front, formate com `formatarDataHora` (`src/utils/formatarData.ts`), que mostra no fuso do navegador.
 
 Erro:
 
