@@ -72,6 +72,7 @@ function LikeCommentButton({
 
 	return (
 		<button
+			type="button"
 			onClick={toggle}
 			className={`flex items-center gap-1 text-xs transition cursor-pointer ${curtido ? "text-sky-600 font-semibold" : "text-slate-500 hover:text-sky-600"}`}
 		>
@@ -130,6 +131,7 @@ function ReplyInput({
 				className="outline-none grow text-xs p-1.5 border border-slate-300 rounded-md hover:border-slate-400 focus:border-slate-400 resize-none"
 			/>
 			<button
+				type="button"
 				onClick={enviar}
 				disabled={enviando || !texto.trim()}
 				className="flex items-center p-1.5 bg-white hover:bg-sky-700 hover:text-white transition cursor-pointer rounded-full outline-none disabled:opacity-40"
@@ -190,6 +192,7 @@ function CommentItem({
 						/>
 						{depth === 0 && (
 							<button
+								type="button"
 								onClick={() => setRespondendo((v) => !v)}
 								className="text-xs text-slate-500 hover:text-sky-600 transition cursor-pointer"
 							>
@@ -250,6 +253,7 @@ function LikeButton({
 		<>
 			{!likeDoUsuarioLogado ? (
 				<button
+					type="button"
 					onClick={enviarGostei}
 					className="relative transition focus:backdrop-blur-sm focus:outline-2 outline-offset-3 outline-neutral-100 border-1 border-slate-100 p-5 flex flex-col items-center justify-center rounded-full cursor-pointer text-slate-100 hover:bg-white/50 hover:border-white/0 hover:text-slate-950 hover:backdrop-blur-sm focus:bg-white/50 focus:border-white/0 focus:text-slate-950"
 				>
@@ -270,6 +274,7 @@ function LikeButton({
 				</button>
 			) : (
 				<button
+					type="button"
 					onClick={enviarNaoGostei}
 					className="relative transition focus:backdrop-blur-sm focus:outline-2 outline-offset-3 outline-neutral-100 border-1 border-slate-100 p-5 flex flex-col items-center justify-center rounded-full cursor-pointer bg-white/50 border-white/0 text-slate-950 backdrop-blur-sm hover:bg-white/20 hover:text-white focus:bg-white/20 focus:text-white"
 				>
@@ -317,9 +322,9 @@ export function PostMediaComponent({
 				)}
 				<div className="grow-1 overflow-hidden backdrop-blur-xs">
 					<div className="w-full p-3 ps-4 flex gap-4 items-center justify-start snap-x scroll-pl-6 overflow-x-auto no-scrollbar">
-						{post.interacoes?.destaques?.map((destaque, index) => (
+						{post.interacoes?.destaques?.map((destaque) => (
 							<span
-								key={index}
+								key={destaque.texto}
 								className="shrink-0 p-1 rounded-full px-4 flex items-center border border-white text-white relative"
 							>
 								#{destaque.texto}{" "}
@@ -343,6 +348,7 @@ export function PostMediaComponent({
 				<img
 					src={api.obterMidia(post.media.src)}
 					className="w-full h-full object-contain"
+					alt={post.titulo ?? "Mídia da publicação"}
 				/>
 			)}
 		</div>
@@ -392,6 +398,7 @@ function RouteComponent() {
 					style={{ minHeight: "70vh" }}
 				>
 					<button
+						type="button"
 						onClick={() => router.history.back()}
 						className="absolute top-3 right-3 z-20 w-8 h-8 flex items-center justify-center rounded-full bg-black/60 hover:bg-red-600 text-white transition cursor-pointer"
 						title="Fechar"
@@ -485,6 +492,7 @@ function RouteComponent() {
 								className="outline-none flex-1 text-sm p-2 border border-slate-200 rounded-xl hover:border-slate-300 focus:border-sky-400 resize-none bg-slate-50"
 							/>
 							<button
+								type="button"
 								onClick={enviarComentario}
 								disabled={enviando || !textoComentario.trim()}
 								className="w-9 h-9 flex items-center justify-center bg-sky-600 hover:bg-sky-700 text-white self-end transition cursor-pointer rounded-full disabled:opacity-40 shrink-0"

@@ -80,6 +80,7 @@ function AtletaRow({
 					Ver perfil
 				</Link>
 				<button
+					type="button"
 					onClick={() => onRemover(atleta.username)}
 					title="Remover da lista"
 					className="flex items-center gap-1 px-3 py-1.5 text-xs border border-red-200 text-red-500 rounded-full hover:bg-red-50 transition font-medium cursor-pointer"

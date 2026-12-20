@@ -22,15 +22,15 @@ export default function ProfilePicture({
 		<div
 			className={`flex justify-center items-center aspect-square overflow-hidden rounded-full border border-slate-200 bg-slate-100 ${sizeClass}`}
 		>
-			{(user as any).fotoPerfil ? (
+			{user.fotoPerfil ? (
 				<img
-					src={resolveAvatarUrl((user as any).fotoPerfil)}
+					src={resolveAvatarUrl(user.fotoPerfil)}
 					className="w-full h-full object-cover"
-					alt={`Foto de ${(user as any).nome ?? ""}`}
+					alt={`Foto de ${user.nome ?? ""}`}
 				/>
 			) : (
 				<span className="w-full h-full flex items-center justify-center text-2xl font-bold bg-slate-500 text-slate-50">
-					{(user as any).iniciais ?? "?"}
+					{user.iniciais ?? "?"}
 				</span>
 			)}
 		</div>

@@ -47,8 +47,8 @@ export default function InputStateField({
 				name={fieldName}
 			>
 				<option value="DEFAULT" disabled></option>
-				{states.map(({ value }, index) => (
-					<option key={index} value={value}>
+				{states.map(({ value }) => (
+					<option key={value} value={value}>
 						{value}
 					</option>
 				))}

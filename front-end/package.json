@@ -11,8 +11,8 @@
     "preview": "vite preview",
     "test": "vitest run",
     "format": "biome format",
-    "lint": "biome lint",
-    "check": "biome check"
+    "lint": "biome lint --error-on-warnings",
+    "check": "biome check --error-on-warnings"
   },
   "dependencies": {
     "@tailwindcss/vite": "4.3.3",

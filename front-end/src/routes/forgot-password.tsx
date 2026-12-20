@@ -37,9 +37,13 @@ function RouteComponent() {
 				<div className="grow-1 min-h-0 hidden md:flex flex-col border-e-2 border-gray-200 p-6 pt-10 gap-4 overflow-hidden">
 					<section className="logo shrink-0">
 						<div className="flex">
-							<img src="/assets/logo.svg" className="h-16 m-2" />
+							<img src="/assets/logo.svg" className="h-16 m-2" alt="" />
 							<div className="grow-1 items-center content-center">
-								<img src="/assets/text-logo.png" className="h-10" />
+								<img
+									src="/assets/text-logo.png"
+									className="h-10"
+									alt="ScoutPlay"
+								/>
 								<h2 className="font-medium">
 									O meio-de-campo entre atletas e olheiros
 								</h2>

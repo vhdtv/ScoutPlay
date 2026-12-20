@@ -3,6 +3,7 @@ import {
 	type ChangeEvent,
 	type FormEvent,
 	type MouseEvent,
+	useCallback,
 	useEffect,
 	useMemo,
 	useRef,
@@ -65,6 +66,8 @@ const POSICOES = [
 
 // ── AI Chat ───────────────────────────────────────────────────────────────────
 
+type MensagemNaTela = MensagemDTO & { id: number };
+
 const MENSAGEM_BOAS_VINDAS: MensagemDTO = {
 	autor: "IA",
 	texto:
@@ -74,8 +77,14 @@ const MENSAGEM_BOAS_VINDAS: MensagemDTO = {
 function AIChatComponent() {
 	// começa fechado para não cobrir o feed; abre pelo botão flutuante
 	const [aberto, setAberto] = useState(false);
-	const [mensagens, definirMensagens] = useState<MensagemDTO[]>([
-		MENSAGEM_BOAS_VINDAS,
+	// id local só para a key da lista (o backend não manda id de mensagem)
+	const proximoId = useRef(0);
+	const comId = (m: MensagemDTO): MensagemNaTela => ({
+		...m,
+		id: proximoId.current++,
+	});
+	const [mensagens, definirMensagens] = useState<MensagemNaTela[]>(() => [
+		comId(MENSAGEM_BOAS_VINDAS),
 	]);
 	const [texto, setTexto] = useState("");
 	const [carregando, setCarregando] = useState(false);
@@ -91,16 +100,19 @@ function AIChatComponent() {
 		setTexto("");
 		definirMensagens((prev) => [
 			...prev,
-			{ autor: "USUARIO", texto: pergunta },
+			comId({ autor: "USUARIO", texto: pergunta }),
 		]);
 		setCarregando(true);
 		try {
 			const resposta = await api.chatIA(pergunta);
-			definirMensagens((prev) => [...prev, resposta]);
+			definirMensagens((prev) => [...prev, comId(resposta)]);
 		} catch {
 			definirMensagens((prev) => [
 				...prev,
-				{ autor: "IA", texto: "Serviço de IA temporariamente indisponível." },
+				comId({
+					autor: "IA",
+					texto: "Serviço de IA temporariamente indisponível.",
+				}),
 			]);
 		} finally {
 			setCarregando(false);
@@ -132,6 +144,7 @@ function AIChatComponent() {
 							</span>
 						</div>
 						<button
+							type="button"
 							onClick={() => setAberto(false)}
 							className="text-white/70 hover:text-white transition cursor-pointer"
 						>
@@ -144,15 +157,15 @@ function AIChatComponent() {
 						</button>
 					</div>
 					<div className="h-64 overflow-y-auto p-3 flex flex-col gap-2 bg-slate-50">
-						{mensagens.map((m, i) =>
+						{mensagens.map((m) =>
 							m.autor === "USUARIO" ? (
-								<div key={i} className="flex justify-end">
+								<div key={m.id} className="flex justify-end">
 									<span className="p-2 px-3 rounded-2xl rounded-br-sm bg-sky-600 text-white max-w-[85%] text-sm">
 										{m.texto}
 									</span>
 								</div>
 							) : (
-								<div key={i} className="flex justify-start">
+								<div key={m.id} className="flex justify-start">
 									<span className="p-2 px-3 rounded-2xl rounded-bl-sm bg-white border border-slate-200 shadow-sm text-slate-700 max-w-[85%] text-sm">
 										{m.texto}
 									</span>
@@ -179,6 +192,7 @@ function AIChatComponent() {
 							className="outline-none w-full p-2 border border-slate-200 rounded-xl hover:border-slate-300 focus:border-sky-400 resize-none text-sm disabled:opacity-50 bg-slate-50"
 						/>
 						<button
+							type="button"
 							onClick={enviar}
 							disabled={carregando || !texto.trim()}
 							className="flex items-center justify-center w-10 h-10 bg-sky-600 hover:bg-sky-700 text-white transition cursor-pointer rounded-full self-end disabled:opacity-40 disabled:cursor-default shrink-0"
@@ -195,6 +209,7 @@ function AIChatComponent() {
 			)}
 			{/* Toggle button */}
 			<button
+				type="button"
 				onClick={() => setAberto((v) => !v)}
 				className="w-12 h-12 rounded-full bg-sky-600 hover:bg-sky-700 text-white shadow-lg transition flex items-center justify-center cursor-pointer"
 				title="Especialista IA"
@@ -225,6 +240,7 @@ function BotaoSeguir({
 }) {
 	return seguindo ? (
 		<button
+			type="button"
 			onClick={onParar}
 			disabled={loading}
 			className="text-xs font-semibold px-3 py-0.5 rounded-full border border-slate-300 text-slate-600 hover:bg-slate-100 transition cursor-pointer disabled:opacity-40"
@@ -233,6 +249,7 @@ function BotaoSeguir({
 		</button>
 	) : (
 		<button
+			type="button"
 			onClick={onSeguir}
 			disabled={loading}
 			className="text-xs font-semibold px-3 py-0.5 rounded-full bg-sky-600 text-white hover:bg-sky-700 transition cursor-pointer disabled:opacity-40"
@@ -361,6 +378,7 @@ function PostFeedComponent({
 			<div className="px-4 py-3 flex flex-col gap-1.5">
 				<div className="flex items-center gap-3">
 					<button
+						type="button"
 						onClick={toggleLike}
 						disabled={loadingLike}
 						className={`flex items-center gap-1.5 transition cursor-pointer disabled:opacity-50 ${
@@ -461,13 +479,21 @@ function DialogPostCreateComponent({
 
 	return (
 		<div
-			onClick={onClose}
+			role="dialog"
+			aria-modal="true"
+			aria-label="Nova publicação"
+			// fecha ao clicar fora do formulário ou com Esc
+			onClick={(e) => {
+				if (e.target === e.currentTarget) onClose();
+			}}
+			onKeyDown={(e) => {
+				if (e.key === "Escape") onClose();
+			}}
 			className="fixed flex items-center justify-center top-0 start-0 end-0 bottom-0 z-50 bg-slate-900/60 backdrop-blur-sm"
 		>
 			<form
 				onSubmit={criarPost}
 				noValidate
-				onClick={(e) => e.stopPropagation()}
 				className="h-128 flex gap-2 w-full max-w-256 bg-white rounded-2xl overflow-hidden mx-4 shadow-2xl"
 			>
 				<div
@@ -529,7 +555,7 @@ export function RouteComponent() {
 	const [seguindoSet, setSeguindoSet] = useState<Set<string>>(new Set());
 	const loggedUsername = api.obterDadosUsuarioNoNavegador();
 
-	const obterPostsParaFeed = async (page = 0) => {
+	const obterPostsParaFeed = useCallback(async (page = 0) => {
 		const { data } = await api.obterPostsFeed({ page });
 		setPosts(data);
 		setSeguindoSet((prev) => {
@@ -539,7 +565,7 @@ export function RouteComponent() {
 			});
 			return next;
 		});
-	};
+	}, []);
 
 	useEffect(() => {
 		obterPostsParaFeed();
@@ -572,10 +598,14 @@ export function RouteComponent() {
 							</h3>
 							<div className="flex flex-col gap-3">
 								<div className="flex flex-col gap-1">
-									<label className="text-xs font-semibold text-slate-600">
+									<label
+										htmlFor="filtro-posicao"
+										className="text-xs font-semibold text-slate-600"
+									>
 										Posição
 									</label>
 									<select
+										id="filtro-posicao"
 										value={filtros.posicao}
 										onChange={(e) =>
 											setFiltros((f) => ({ ...f, posicao: e.target.value }))
@@ -591,10 +621,14 @@ export function RouteComponent() {
 									</select>
 								</div>
 								<div className="flex flex-col gap-1">
-									<label className="text-xs font-semibold text-slate-600">
+									<label
+										htmlFor="filtro-tipo-conta"
+										className="text-xs font-semibold text-slate-600"
+									>
 										Tipo de conta
 									</label>
 									<select
+										id="filtro-tipo-conta"
 										value={filtros.tipoConta}
 										onChange={(e) =>
 											setFiltros((f) => ({ ...f, tipoConta: e.target.value }))
@@ -608,6 +642,7 @@ export function RouteComponent() {
 								</div>
 								{(filtros.posicao || filtros.tipoConta) && (
 									<button
+										type="button"
 										onClick={() => setFiltros({ posicao: "", tipoConta: "" })}
 										className="text-xs text-sky-600 hover:text-sky-800 underline cursor-pointer text-left"
 									>
@@ -658,6 +693,7 @@ export function RouteComponent() {
 				<aside className="hidden lg:block col-span-3">
 					<div className="sticky top-20 flex flex-col gap-3">
 						<button
+							type="button"
 							onClick={() => setShowDialog(true)}
 							className="w-full py-2.5 px-4 flex items-center justify-center gap-2 rounded-2xl bg-sky-600 text-white hover:bg-sky-700 cursor-pointer transition font-semibold text-sm shadow-sm"
 						>
@@ -675,6 +711,7 @@ export function RouteComponent() {
 				{/* Mobile create button */}
 				<div className="lg:hidden fixed bottom-20 start-4 z-30">
 					<button
+						type="button"
 						onClick={() => setShowDialog(true)}
 						className="w-12 h-12 rounded-full bg-sky-600 text-white shadow-lg hover:bg-sky-700 transition flex items-center justify-center cursor-pointer"
 					>

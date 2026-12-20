@@ -250,6 +250,7 @@ function AtletasPage() {
 						<option value="ESQUERDO">Esquerdo</option>
 					</select>
 					<button
+						type="button"
 						onClick={() => buscar(0)}
 						disabled={loading}
 						className="px-6 py-2 bg-sky-600 text-white rounded-lg text-sm font-semibold hover:bg-sky-700 disabled:opacity-50 transition cursor-pointer"
@@ -291,6 +292,7 @@ function AtletasPage() {
 				{hasMore && (
 					<div className="flex justify-center mt-6">
 						<button
+							type="button"
 							onClick={() => buscar(page + 1)}
 							disabled={loading}
 							className="px-8 py-2 border border-sky-600 text-sky-600 rounded-full text-sm font-semibold hover:bg-sky-50 disabled:opacity-50 transition cursor-pointer"
