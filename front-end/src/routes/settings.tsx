@@ -291,7 +291,15 @@ function RouteComponent() {
 					)}
 
 					{section === "esportivos" && (
-						<form action={salvarEsportivos} className="flex flex-col gap-5">
+						<form
+							// onSubmit em vez de action: o React reseta o form após uma action,
+							// e com erro o usuário precisa ver o valor que digitou
+							onSubmit={(e) => {
+								e.preventDefault();
+								salvarEsportivos(new FormData(e.currentTarget));
+							}}
+							className="flex flex-col gap-5"
+						>
 							<h2 className="text-xl font-bold text-slate-800 mb-1">
 								Dados Esportivos
 							</h2>
