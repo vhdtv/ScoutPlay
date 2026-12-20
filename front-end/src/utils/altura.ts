@@ -15,13 +15,21 @@ export function alturaEmMetros(valor: string | number | null | undefined) {
 	return Math.round(metros * 100) / 100;
 }
 
-/** Formata a altura no padrão pt-BR: "1.82" vira "1,82 m". Sem valor válido, null. */
-export function formatarAltura(valor: string | number | null | undefined) {
+/**
+ * Altura para preencher o campo do formulário: "1.82" vira "1,82" (sem "m").
+ * Sem valor válido, texto vazio.
+ */
+export function alturaParaCampo(valor: string | number | null | undefined) {
 	const metros = alturaEmMetros(valor);
-	if (metros === null) return null;
-	const texto = metros.toLocaleString("pt-BR", {
+	if (metros === null) return "";
+	return metros.toLocaleString("pt-BR", {
 		minimumFractionDigits: 2,
 		maximumFractionDigits: 2,
 	});
-	return `${texto} m`;
+}
+
+/** Formata a altura no padrão pt-BR: "1.82" vira "1,82 m". Sem valor válido, null. */
+export function formatarAltura(valor: string | number | null | undefined) {
+	const texto = alturaParaCampo(valor);
+	return texto ? `${texto} m` : null;
 }
