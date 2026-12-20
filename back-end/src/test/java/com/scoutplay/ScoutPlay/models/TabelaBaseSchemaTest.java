@@ -28,4 +28,19 @@ class TabelaBaseSchemaTest {
         assertThat(padrao).isEqualTo("0");
     }
 
+    /** Colunas de texto do tamanho do @Size dos DTOs (T24): antes eram VARCHAR(255). */
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.CsvSource({
+        "T_COMENTARIO, TEXTO, 1000",
+        "T_POST, DESCRICAO, 1000",
+        "T_POST, TITULO, 120"
+    })
+    void colunasDeTextoTemOTamanhoDaValidacao(String tabela, String coluna, int tamanho) {
+        Integer real = jdbcTemplate.queryForObject(
+                "SELECT CHARACTER_MAXIMUM_LENGTH FROM INFORMATION_SCHEMA.COLUMNS "
+                        + "WHERE UPPER(TABLE_NAME) = ? AND UPPER(COLUMN_NAME) = ?",
+                Integer.class, tabela, coluna);
+        assertThat(real).isEqualTo(tamanho);
+    }
+
 }

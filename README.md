@@ -126,6 +126,18 @@ Use o perfil `prod` e forneça, no mínimo:
 
 Ative com `SPRING_PROFILES_ACTIVE=prod`. Esse perfil força cookie seguro, respeita cabeçalhos do proxy e reduz informações de erro. Use HTTPS no proxy/reverse proxy.
 
+### Ajustes de schema em banco existente
+
+O `ddl-auto=update` cria tabelas e colunas novas, mas não altera colunas que já existem (tamanho, unicidade). Quando uma entidade muda assim, o mesmo ajuste vai num script SQL idempotente em `back-end/src/main/resources/db/ajustes/`, que deve ser rodado uma vez em cada banco já existente (dev e prod), em ordem de data, antes de subir a versão nova do backend:
+
+```bash
+psql -h localhost -U "$DB_USERNAME" -d scoutplaydb -f back-end/src/main/resources/db/ajustes/2026-12-20-tamanho-textos.sql
+```
+
+| Script | O que ajusta |
+|---|---|
+| `2026-12-20-tamanho-textos.sql` | `t_comentario.texto` e `t_post.descricao` para 1000 caracteres, `t_post.titulo` para 120 |
+
 ## API principal
 
 | Área | Rotas principais | Acesso |

@@ -677,6 +677,53 @@ class ScoutPlayFunctionalTest {
             .andExpect(jsonPath("$.data.detalhesPerfil.possuiResponsavel").value(false));
     }
 
+    @Test
+    void textosNoLimiteDaValidacaoSaoGravadosEAcimaDeleRetornam400() throws Exception {
+        String suffix = UUID.randomUUID().toString().substring(0, 8);
+        Cookie atletaCookie = cadastrar(
+            "limite." + suffix + "@scoutplay.test", "ATLETA", "2000-06-06", "533" + digits(suffix))
+            .getResponse().getCookie("access_token");
+        byte[] png = new byte[] {(byte) 0x89, 'P', 'N', 'G', 13, 10, 26, 10};
+
+        // descrição acima de 1000 é barrada pela validação, sem gravar arquivo
+        mvc.perform(multipart("/api/post/")
+                .file(new MockMultipartFile("arquivo", "jogada.png", "image/png", png))
+                .param("titulo", "Lance")
+                .param("descricao", "d".repeat(1001))
+                .cookie(atletaCookie))
+            .andExpect(status().isBadRequest())
+            .andExpect(jsonPath("$.success").value(false));
+
+        String filename = null;
+        try {
+            // título com 120 e descrição com 1000 cabem na coluna (antes: VARCHAR(255) → 500)
+            MvcResult resultado = mvc.perform(multipart("/api/post/")
+                    .file(new MockMultipartFile("arquivo", "jogada.png", "image/png", png))
+                    .param("titulo", "t".repeat(120))
+                    .param("descricao", "d".repeat(1000))
+                    .cookie(atletaCookie))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.success").value(true))
+                .andReturn();
+            JsonNode post = objectMapper.readTree(resultado.getResponse().getContentAsString()).path("data");
+            filename = post.path("src").asText();
+            String postId = post.path("url").asText();
+
+            mvc.perform(post("/api/post/{id}/comment", postId).cookie(atletaCookie)
+                    .contentType(MediaType.APPLICATION_JSON).content(json("texto", "c".repeat(1000))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.success").value(true));
+            mvc.perform(post("/api/post/{id}/comment", postId).cookie(atletaCookie)
+                    .contentType(MediaType.APPLICATION_JSON).content(json("texto", "c".repeat(1001))))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.success").value(false));
+        } finally {
+            if (filename != null && !filename.isBlank()) {
+                Files.deleteIfExists(Path.of("uploads/media").resolve(filename));
+            }
+        }
+    }
+
     private JsonNode publicarImagem(Cookie autor) throws Exception {
         byte[] png = new byte[] {(byte) 0x89, 'P', 'N', 'G', 13, 10, 26, 10};
         MvcResult resultado = mvc.perform(multipart("/api/post/")

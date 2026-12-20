@@ -4,6 +4,7 @@ import java.util.HashSet;
 import java.util.Set;
 
 import jakarta.persistence.CascadeType;
+import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.ManyToMany;
@@ -22,7 +23,10 @@ import lombok.ToString;
     @Index(name = "idx_post_autor_ativo", columnList = "autor_id, ativo")
 })
 public class Post extends TabelaBase {
+    // mesmos limites do @Size em PostDataInputDTO
+    @Column(length = 120)
     private String titulo;
+    @Column(length = 1000)
     private String descricao;
     @ManyToOne(fetch = FetchType.LAZY)
     private TipoMidia tipoMidia;
