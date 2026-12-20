@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -18,6 +19,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.dao.DataIntegrityViolationException;
 
 import com.scoutplay.ScoutPlay.exceptions.ConflictException;
 import com.scoutplay.ScoutPlay.exceptions.ResourceNotFoundException;
@@ -57,7 +59,7 @@ class AvaliacaoServiceTest {
     void primeiraAvaliacaoCria() {
         when(usuarioRepository.findByUsernameIgnoreCase("atleta_teste")).thenReturn(atleta);
         when(tipoContaService.verificarTipoConta(atleta, TipoConta.ATLETA)).thenReturn(true);
-        when(avaliacaoRepository.findFirstByAtletaAndOlheiroOrderByIdAsc(atleta, olheiro)).thenReturn(Optional.empty());
+        when(avaliacaoRepository.findByAtletaAndOlheiro(atleta, olheiro)).thenReturn(Optional.empty());
         when(avaliacaoRepository.save(any(Avaliacao.class))).thenAnswer(inv -> inv.getArgument(0));
 
         Avaliacao resultado = avaliacaoService.avaliar(olheiro, "atleta_teste", 7.0, "bom passe");
@@ -74,7 +76,7 @@ class AvaliacaoServiceTest {
         Avaliacao existente = new Avaliacao(atleta, olheiro, 5.0, "antiga", null);
         when(usuarioRepository.findByUsernameIgnoreCase("atleta_teste")).thenReturn(atleta);
         when(tipoContaService.verificarTipoConta(atleta, TipoConta.ATLETA)).thenReturn(true);
-        when(avaliacaoRepository.findFirstByAtletaAndOlheiroOrderByIdAsc(atleta, olheiro)).thenReturn(Optional.of(existente));
+        when(avaliacaoRepository.findByAtletaAndOlheiro(atleta, olheiro)).thenReturn(Optional.of(existente));
         when(avaliacaoRepository.save(existente)).thenReturn(existente);
 
         Avaliacao resultado = avaliacaoService.avaliar(olheiro, "atleta_teste", 9.0, "evoluiu");
@@ -82,6 +84,27 @@ class AvaliacaoServiceTest {
         assertSame(existente, resultado);
         assertEquals(9.0, resultado.getNota());
         assertEquals("evoluiu", resultado.getComentario());
+    }
+
+    @Test
+    @DisplayName("Corrida: se outra requisição criou a avaliação antes, relê e atualiza a dela (T26)")
+    void corridaNoInsertReleEAtualiza() {
+        Avaliacao criadaPelaOutra = new Avaliacao(atleta, olheiro, 6.0, "outra requisição", null);
+        when(usuarioRepository.findByUsernameIgnoreCase("atleta_teste")).thenReturn(atleta);
+        when(tipoContaService.verificarTipoConta(atleta, TipoConta.ATLETA)).thenReturn(true);
+        // 1ª leitura: ainda não existe; 2ª leitura (depois do erro do índice único): existe
+        when(avaliacaoRepository.findByAtletaAndOlheiro(atleta, olheiro))
+            .thenReturn(Optional.empty(), Optional.of(criadaPelaOutra));
+        when(avaliacaoRepository.save(any(Avaliacao.class)))
+            .thenThrow(new DataIntegrityViolationException("uk_avaliacao_atleta_olheiro"))
+            .thenAnswer(inv -> inv.getArgument(0));
+
+        Avaliacao resultado = avaliacaoService.avaliar(olheiro, "atleta_teste", 8.0, "segunda");
+
+        assertSame(criadaPelaOutra, resultado);
+        assertEquals(8.0, resultado.getNota());
+        assertEquals("segunda", resultado.getComentario());
+        verify(avaliacaoRepository, times(2)).save(any(Avaliacao.class));
     }
 
     @Test

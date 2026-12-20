@@ -132,11 +132,13 @@ O `ddl-auto=update` cria tabelas e colunas novas, mas não altera colunas que j�
 
 ```bash
 psql -h localhost -U "$DB_USERNAME" -d scoutplaydb -f back-end/src/main/resources/db/ajustes/2026-12-20-tamanho-textos.sql
+psql -h localhost -U "$DB_USERNAME" -d scoutplaydb -f back-end/src/main/resources/db/ajustes/2026-12-20-avaliacao-unica.sql
 ```
 
 | Script | O que ajusta |
 |---|---|
 | `2026-12-20-tamanho-textos.sql` | `t_comentario.texto` e `t_post.descricao` para 1000 caracteres, `t_post.titulo` para 120 |
+| `2026-12-20-avaliacao-unica.sql` | apaga avaliações duplicadas do mesmo olheiro para o mesmo atleta (fica a mais recente) e cria o índice único `uk_avaliacao_atleta_olheiro` |
 
 ## API principal
 

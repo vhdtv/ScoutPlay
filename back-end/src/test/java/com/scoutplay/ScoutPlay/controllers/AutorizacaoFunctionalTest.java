@@ -281,6 +281,40 @@ class AutorizacaoFunctionalTest {
 
     // ── Vínculo responsável ↔ atleta (D3) ────────────────────────────────────
 
+    /** T26: a busca já traz a situação do convite para o responsável, sem 1 requisição por card. */
+    @Test
+    void buscaDeAtletasTrazSituacaoDoConviteSoParaResponsavel() throws Exception {
+        // nome único (só letras) para a busca achar exatamente este atleta
+        String nome = "Busca" + UUID.randomUUID().toString().replaceAll("[^a-f]", "");
+        Usuario menor = cadastrar("ATLETA", "2012-01-01", nome);
+        Usuario responsavel = cadastrar("RESPONSAVEL", "1980-01-01");
+        Usuario olheiro = cadastrar("OLHEIRO", "1985-01-01");
+
+        mvc.perform(get("/api/atletas").param("nome", nome).cookie(responsavel.cookie))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.data.length()").value(1))
+            .andExpect(jsonPath("$.data[0].username").value(menor.username))
+            .andExpect(jsonPath("$.data[0].situacaoConvite").value("NENHUM"));
+
+        mvc.perform(post("/api/user/{u}/responsavel", menor.username).cookie(responsavel.cookie))
+            .andExpect(status().isOk());
+        mvc.perform(get("/api/atletas").param("nome", nome).cookie(responsavel.cookie))
+            .andExpect(jsonPath("$.data[0].situacaoConvite").value("PENDENTE"));
+
+        mvc.perform(post("/api/convites-responsavel/{r}/aceitar", responsavel.username).cookie(menor.cookie))
+            .andExpect(status().isOk());
+        mvc.perform(get("/api/atletas").param("nome", nome).cookie(responsavel.cookie))
+            .andExpect(jsonPath("$.data[0].situacaoConvite").value("ACEITO"));
+
+        // olheiro e visitante anônimo não recebem o campo
+        mvc.perform(get("/api/atletas").param("nome", nome).cookie(olheiro.cookie))
+            .andExpect(jsonPath("$.data[0].username").value(menor.username))
+            .andExpect(jsonPath("$.data[0].situacaoConvite").doesNotExist());
+        mvc.perform(get("/api/atletas").param("nome", nome))
+            .andExpect(jsonPath("$.data[0].username").value(menor.username))
+            .andExpect(jsonPath("$.data[0].situacaoConvite").doesNotExist());
+    }
+
     @Test
     void cadaPassoDoVinculoExigeOTipoDeContaCerto() throws Exception {
         Usuario menor = cadastrar("ATLETA", "2012-01-01");
@@ -369,15 +403,19 @@ class AutorizacaoFunctionalTest {
     private record Usuario(String email, String username, Cookie cookie) {}
 
     private Usuario cadastrar(String tipo, String nascimento) throws Exception {
+        return cadastrar(tipo, nascimento, "Teste");
+    }
+
+    private Usuario cadastrar(String tipo, String nascimento, String nome) throws Exception {
         String sufixo = UUID.randomUUID().toString().substring(0, 8);
         String email = tipo.toLowerCase() + "." + sufixo + "@scoutplay.test";
         String cpf = (String.valueOf(System.nanoTime()) + "00000000000").substring(0, 11);
         MvcResult resultado = mvc.perform(post("/api/signup").with(ipDistinto())
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("""
-                    {"nome":"Teste","sobrenome":"Permissao","email":"%s","senha":"Senha123!",
+                    {"nome":"%s","sobrenome":"Permissao","email":"%s","senha":"Senha123!",
                      "dataNascimento":"%s","tipoConta":"%s","cpf":"%s"}
-                    """.formatted(email, nascimento, tipo, cpf)))
+                    """.formatted(nome, email, nascimento, tipo, cpf)))
             .andExpect(status().isOk())
             .andReturn();
         String username = objectMapper.readTree(resultado.getResponse().getContentAsString())

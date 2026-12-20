@@ -129,15 +129,23 @@ public class ResponsavelService {
     public ConviteResponsavelDTO situacao(UUID responsavelId, String atletaUsername) {
         Usuario responsavel = buscarUsuario(responsavelId);
         Usuario atleta = buscarUsuario(atletaUsername);
-        Map<String, Object> dados = dadosDoPerfil(atleta);
-        String idResponsavel = responsavel.getAliasId().toString();
-        String status = ConviteResponsavelDTO.NENHUM;
-        if (idResponsavel.equals(String.valueOf(dados.get(CHAVE_RESPONSAVEL)))) {
-            status = ConviteResponsavelDTO.ACEITO;
-        } else if (convitesPendentes(dados).contains(idResponsavel)) {
-            status = ConviteResponsavelDTO.PENDENTE;
-        }
+        String status = situacaoNoPerfil(responsavel.getAliasId(), dadosDoPerfil(atleta));
         return new ConviteResponsavelDTO(resumo(responsavel), atleta.getUsername(), status);
+    }
+
+    /**
+     * Mesma regra de {@link #situacao}, a partir dos dados de perfil do atleta já carregados.
+     * Usado pela busca de atletas para não fazer uma requisição por card (T26).
+     */
+    static String situacaoNoPerfil(UUID responsavelId, Map<String, Object> dados) {
+        String idResponsavel = responsavelId.toString();
+        if (idResponsavel.equals(String.valueOf(dados.get(CHAVE_RESPONSAVEL)))) {
+            return ConviteResponsavelDTO.ACEITO;
+        }
+        if (convitesPendentes(dados).contains(idResponsavel)) {
+            return ConviteResponsavelDTO.PENDENTE;
+        }
+        return ConviteResponsavelDTO.NENHUM;
     }
 
     /** Responsável logado retira o próprio convite pendente para o atleta. */
@@ -198,7 +206,7 @@ public class ResponsavelService {
     }
 
     /** Cópia mutável da lista de convites (o JSON guarda uma lista de ids de responsáveis). */
-    private List<String> convitesPendentes(Map<String, Object> dados) {
+    private static List<String> convitesPendentes(Map<String, Object> dados) {
         List<String> convites = new ArrayList<>();
         if (dados.get(CHAVE_CONVITES) instanceof List<?> lista) {
             lista.stream().filter(Objects::nonNull).map(Object::toString).forEach(convites::add);

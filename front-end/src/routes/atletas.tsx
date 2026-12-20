@@ -32,22 +32,19 @@ const POSICOES = [
 ];
 
 // Botão "Convidar" do responsável (D7): só aparece para atleta menor de idade.
-function ConviteButton({ username }: { username: string }) {
-	const [situacao, setSituacao] = useState<
-		ConviteResponsavelDTO["status"] | null
-	>(null);
+// A situação inicial já vem no card da busca (T26), sem uma requisição por atleta.
+function ConviteButton({
+	username,
+	situacaoInicial,
+}: {
+	username: string;
+	situacaoInicial: ConviteResponsavelDTO["status"] | undefined;
+}) {
+	const [situacao, setSituacao] = useState<ConviteResponsavelDTO["status"]>(
+		situacaoInicial ?? "NENHUM",
+	);
 	const [enviando, setEnviando] = useState(false);
 	const [erro, setErro] = useState("");
-
-	useEffect(() => {
-		api
-			.situacaoResponsavel(username)
-			.then((c) => setSituacao(c.status))
-			.catch((e: Error) => {
-				setSituacao("NENHUM");
-				setErro(e.message);
-			});
-	}, [username]);
 
 	const convidar = async () => {
 		setEnviando(true);
@@ -147,7 +144,10 @@ function AtletaCard({
 				</p>
 			)}
 			{podeConvidar && atletaEhMenor(atleta.idade) && (
-				<ConviteButton username={atleta.username} />
+				<ConviteButton
+					username={atleta.username}
+					situacaoInicial={atleta.situacaoConvite}
+				/>
 			)}
 			{podeAdicionarALista && (
 				<button
